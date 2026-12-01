@@ -1,423 +1,447 @@
-let data; // tabella del CSV
-
-let rotte = ["Western Mediterranean", "Central Mediterranean", "Eastern Mediterranean"];
-let rotteMaiuscolo = ["WESTERN MEDITERRANEAN", "CENTRAL MEDITERRANEAN", "EASTERN MEDITERRANEAN"];
-let anni = [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
-
-// layout 
-let altezzaHeader = 15; 
-let yEtichette = [];
-let yBasi = []; 
-
-// colori
-let bianco = "#e9eef5";
-let chiaro = "#bcc9d8";
+let data; // tabella csv
+let chiaro = "#ffffff"; // prima #bcc9d8: bianco per il contrasto (WCAG AA)
+let bluScuro = "#0b1626"; // prima #18294a: più scuro, così le bolle si staccano di più dallo sfondo
+let bianco = "#ffffff"; // prima #e9eef5: bianco pieno per il contrasto (WCAG AA)
 let scuro = "#0b1626";
 let grigioScuro = "#4a5a70";
-let bluNotte = "#18294a"; // cerchi
-
-let spazioCerchi = 2.5; // spazio vuoto tra un cerchio e l'altro 
-
-// misure della pagina in modo che queste si adattino alla finestra che NB puo sempre essewre più piccola o più grande
-let scala; // quanto ingrandire o rimpicciolire testi e cerchi
-let margineLati; // spazio vuoto a sinistra e a destra della pagina
-let larghezzaAnno; // spazio orizzontale occupato da ogni anno
-
-// ogni riga è un incidente --> un incidente per ogni casella i
-let numeroIncidenti = 0;
-let rottaIncidente = []; // rotta dell'incidente (0 Western, 1 Central, 2 Eastern)
-let annoIncidente = []; // anno dell'incidente (0 = 2014, 1 = 2015...)
-let vittimeIncidente = []; // morti e dispersi dell'incidente
-let xCerchio = []; // x del cerchio
-let yCerchio = []; // quanto il cerchio sta sopra la base 
-let raggioCerchio = []; // raggio del cerchio
-
-// DA CAPIRE MEGLIO numeri di ogni cella (una rotta in un anno): la cella è la casella rotta * 13 + anno --> 
-let totVittime = [];
-let totIncidenti = [];
-let pesi = []; // somma delle aree dei cerchi della cella: dà la forma all'onda
-let quanti = []; // quanti cerchi ho già sistemato nella cella
-let lista = []; // cerchi già sistemati: quelli della cella partono dalla casella cella * 300
-let maxPerCella = 300;
-
-let totaliRotta = [0, 0, 0];
-let totaleVittime = 0;
-let maxVittime = 0; // incidente più grande (per la legenda)
-
-// grandezza dei cerchi (in px nel mockup, come i 9.6 * s del livello 3)
-let diametroMinimo = 2.5; // cerchio di un incidente con 1 vittima
-let diametroMassimo = 26; // cerchio dell'incidente più grande (1022 vittime)
-
-let altezzaMenu = 65; // altezza dell'header nel CSS (uguale al livello 3)
-
-let rottaSelezionata = -1; // rotta se ci passo sotto col mouse (-1 = nessuna)
-let annoSelezionato = -1; // anno sotto il mouse (-1 = nessuno)
+let maxVittime = 0; //per la legenda vittime dell'incidente + grande
+let totaleVittime = 0; //tutte le vittime di tutte le rotte
+let totaliRotta = [0, 0, 0]; //vittime di ogni rotta
+let bolle = [];
+let disposte = false; //le bolle non sono sistemate all'inizio
+let annoSopra = -1; //colonna dell'anno sotto il mouse
+let rottaSopra = -1; //rotta sotto il mouse
+let vittimeCella = []; //vittime di ogni casella (rotta + anno) 39 caselle
+let incidentiCella = []; //quanti incidenti in ogni casella
 
 async function setup() {
-  createCanvas(windowWidth, windowHeight - altezzaMenu); // come nel livello 3: tolgo l'altezza del menu, così la pagina non scorre
+  createCanvas(windowWidth, windowHeight);
   data = await loadTable("assets/mediterraneo.csv", ",", "header");
 
-  // adatto le misure del mockup alla finestra
-  scala = width / 1440;
-  if (height / 900 < scala) {
-    scala = height / 900;
+  //all'inizio ogni casella ha 0 vittime e 0 incidenti
+  for (let c = 0; c < 39; c++) {
+    vittimeCella.push(0);
+    incidentiCella.push(0);
   }
 
-  //layout
-  let yInizio = altezzaHeader + 175 * scala; 
-  let yFine = height - 125 * scala; 
-  let altezzaOnda = 115 * scala; 
-  let spazioTraRotte = (yFine - yInizio - 3 * altezzaOnda) / 2; 
-  for (let rotta = 0; rotta < 3; rotta++) {
-    yEtichette[rotta] = yInizio + rotta * (altezzaOnda + spazioTraRotte); // nome della rotta
-    yBasi[rotta] = yEtichette[rotta] + altezzaOnda; // base della sua onda
-  }
-  margineLati = width * 0.0278;
-  larghezzaAnno = (width - 2 * margineLati) / 13;
+  for (let i = 0; i < data.getRowCount(); i++) {
+    //legge riga i
+    let nomeRotta = data.getString(i, "migration route");
+    let anno = data.getNum(i, "incident year");
+    let vittime = data.getNum(i, "total number of dead and missing");
 
-  // ciclo passa per 39 celle 
-  for (let cella = 0; cella < 39; cella++) {
-    totVittime[cella] = 0;
-    totIncidenti[cella] = 0;
-  }
-
-  // salvo ogni incidente
-  for (let i = 0; i < data.getRowCount(); i++) { // leggo ogni riga del CSV
-    let rotta = -1; // si parte con rotta -1 = non so ancora
-    for (let numero = 0; numero < 3; numero++) {
-      if (data.getString(i, "migration route") == rotte[numero]) {
-        rotta = numero;
-      }
+    let rotta; //la rotta diventa un numero
+    if (nomeRotta == "Western Mediterranean") {
+      rotta = 0;
+    } else if (nomeRotta == "Central Mediterranean") {
+      rotta = 1;
+    } else if (nomeRotta == "Eastern Mediterranean") {
+      rotta = 2;
     }
-    let anno = data.getNum(i, "incident year") - 2014; //in modo che gli array partano da 0
-    let vittime = data.getNum(i, "total number of dead and missing"); //prende il numero tot di morti e dispersi nell'incidente
 
-    if (rotta >= 0 && anno >= 0 && anno < 13) {
-      rottaIncidente[numeroIncidenti] = rotta;
-      annoIncidente[numeroIncidenti] = anno;
-      vittimeIncidente[numeroIncidenti] = vittime;
-      xCerchio[numeroIncidenti] = 0;
-      yCerchio[numeroIncidenti] = 0;
-      raggioCerchio[numeroIncidenti] = 0;
-      numeroIncidenti = numeroIncidenti + 1;
+    //l'anno diventa il numero della colonna; in quale colonna della griglia va l'incidente (0 = 2014, 12 = 2026)
+    let colonna = anno - 2014;
 
-      totVittime[rotta * 13 + anno] = totVittime[rotta * 13 + anno] + vittime; //trovo la cella della rotta e dell'anno e aggiungo le vittime
-      totIncidenti[rotta * 13 + anno] = totIncidenti[rotta * 13 + anno] + 1;
-      totaliRotta[rotta] = totaliRotta[rotta] + vittime;
-      totaleVittime = totaleVittime + vittime; //numero grande in alto
-      if (vittime > maxVittime) { // cerco incidente più grande 
-        maxVittime = vittime;
-      }
+    //raggio della bolla: uso la radice delle vittime così l'AREA del cerchio cresce come le vittime: formula del diametro / 2 così diventa il raggio.
+    let r = (sqrt(vittime) * 0.85 + 2) / 2;
+
+    //creo un oggetto con le info dell'incidente: rotta, colonna e vittime
+    //colonna è l'anno dell'incidente, scritto come posizione nella griglia;
+    //r = raggio
+    let bolla = {
+      rotta: rotta,
+      colonna: colonna,
+      vittime: vittime,
+      r: r,
+    };
+
+    if (vittime > maxVittime) {
+      maxVittime = vittime;
     }
-  }
 
-  disponiCerchi(); // chiamo la funzione che calcola le posizioni dei cerchi dicendole di eseguire il codice.
-  //NB: la metto qui perche prima devo scrivere tutti i dati e poi penso alle poszioni delle palline
+    // sommo le vittime di questo incidente al totale e al totale della sua rotta
+    totaleVittime = totaleVittime + vittime;
+    totaliRotta[rotta] = totaliRotta[rotta] + vittime;
+
+    let cella = rotta * 13 + colonna;
+    vittimeCella[cella] = vittimeCella[cella] + vittime;
+    incidentiCella[cella] = incidentiCella[cella] + 1;
+
+    //aggiungo l'oggetto in fondo all'array bolle, così alla fine ci sono tutti gli incidenti
+    bolle.push(bolla);
+  }
 }
 
 function draw() {
   clear();
-  textFont("dm-sans");
-  textAlign(LEFT, TOP);
+  textFont("Sora");
+
+  // l'header è alto 57 px e non cambia, quindi in altezza si adatta solo lo spazio sotto l'header (vedi la funzione py in fondo)
+  let s = min(width / 1440, (height - 57) / (900 - 57));
+  let m = width * 0.0278;
+  let larghezzaAnno = (width - 2 * m) / 13; //larghezza meno 2 margini, diviso in 13 parti uguali, cioè le colonne degli anni
+  let yAnni = py(319.2); // linea di base degli anni
+  let yLinea = py(329.6); // linea orizzontale sotto gli anni
+  let yInizioGrafico = py(340); // inizio del grafico
+  let yFineGrafico = py(836); // fine del grafico
+  let altezzaFascia = (yFineGrafico - yInizioGrafico) / 3; // è quanto è alta una striscia, tutto il grafico / 3.
+
+  // la prima volta che draw parte, sistemo le bolle; dalle volte dopo non lo rifaccio
+  if (disposte == false) {
+    disponiBolle(s, m, larghezzaAnno);
+    disposte = true;
+  }
+
+  // ---------- mouse ----------
+  annoSopra = -1;
+  rottaSopra = -1;
+
+  if (
+    mouseX > m &&
+    mouseX < width - m &&
+    mouseY > yInizioGrafico &&
+    mouseY < yFineGrafico
+  ) {
+    annoSopra = floor((mouseX - m) / larghezzaAnno); // quante colonne ho saltato dal margine
+    rottaSopra = floor((mouseY - yInizioGrafico) / altezzaFascia); // quante fasce ho saltato dall'inizio del grafico
+  }
+
+  //riga degli anni
   noStroke();
+  fill(chiaro);
+  textAlign(CENTER, BASELINE); // dalla linea di base
+  textSize(16 * s);
+  textStyle(NORMAL);
+  for (let i = 0; i < 13; i++) {
+    // quando i è 0 viene 2014, quando i è 1 viene 2015..
+    let x = m + i * larghezzaAnno + larghezzaAnno / 2;
+    // per trovare la x di ogni anno, parto dal margine(m), mi sposto di i colonne (i * larghezzaAnno)
+    // e poi di mezza colonna (larghezzaAnno / 2). Così arrivo al centro della colonna. e poi textAlign(CENTER, ...) così si centra su quella x.
+    text(2014 + i, x, yAnni); //la riga degli anni poggia su yAnni
+  }
+  // linea orizzontale sotto gli anni: bianca al 75%, spessa 1.5
+  stroke(255, 255, 255, 191);
+  strokeWeight(1.5);
+  line(0, yLinea, width, yLinea);
+  strokeWeight(1); // le linee verticali tornano spesse 1
 
-  trovaCella();
-  disegnaTitolo();
-  disegnaFlussi();
-  disegnaAnni();
-  disegnaLegenda();
-  if (rottaSelezionata != -1) {
-    disegnaFinestra(); //NB: la dinestra che si apre per vedere nel dettaglio sta x ultima 
-    // perchè deve essere disegnata sopra a tutto il resto
+  stroke(233, 238, 245, 45);
+  for (let i = 0; i < 14; i++) {
+    let x = m + i * larghezzaAnno;
+    line(x, yInizioGrafico, x, yFineGrafico);
+  }
+
+  noStroke();
+  // ripete per ogni bolla dell'array (bolle.length = quante bolle ci sono)
+  for (let i = 0; i < bolle.length; i++) {
+    let b = bolle[i];
+
+    // se la bolla è nella casella sotto il mouse (stessa rotta e stesso anno) diventa bianca, sennò blu scuro
+    if (b.rotta == rottaSopra && b.colonna == annoSopra) {
+      fill(bianco);
+    } else {
+      fill(bluScuro);
+    }
+
+    // X: la x è già calcolata in pixel in disponiBolle
+    let x = b.x;
+
+    // Y: la bolla va sul fondo della fascia della sua rotta; parte dall'inizio del grafico e scende di (b.rotta + 1) fasce:
+    // rotta 0 --> 1 fascia, rotta 1 --> 2 fasce, rotta 2 --> 3 fasce
+    // risale di 35 per lo spazio sotto; e poi sale di b.y (negativa = sopra il fondo), calcolata in disponiBolle
+    let y = yInizioGrafico + (b.rotta + 1) * altezzaFascia - 35 * s + b.y;
+
+    // diametro: raggio in pixel (b.raggio, calcolato in disponiBolle) per 2
+    let diametro = b.raggio * 2;
+    circle(x, y, diametro);
+  }
+
+  // ---------- scritte ----------
+  noStroke();
+  // numeri grandi e parole sotto sono posizionati dalla linea di base (BASELINE), cioè la riga su cui poggiano le lettere:
+  // così la distanza tra numero e parola è uguale su tutti i computer (con TOP dipende da come il browser misura il font)
+  textAlign(LEFT, BASELINE);
+
+  // quanti incidenti (una bolla = un incidente)
+  fill(bianco);
+  textSize(92 * s);
+  textStyle(NORMAL);
+  text(conVirgola(bolle.length), m, py(170));
+  textSize(22 * s);
+  text("incidents", m, py(212));
+
+  // quante vittime in tutto, allineato sul margine destro
+  textAlign(RIGHT, BASELINE);
+  textSize(92 * s);
+  textStyle(NORMAL);
+  text(conVirgola(totaleVittime), width - m, py(170));
+  textSize(22 * s);
+  text("victims", width - m, py(212));
+
+  // titolo al centro della pagina
+  textAlign(CENTER, BASELINE);
+  textSize(31.8 * s);
+  textStyle(NORMAL);
+  text("Mediterranean Sea", width / 2, py(261.2));
+
+  // nome e totale di ogni rotta, in alto a sinistra della sua fascia
+  let nomiRotte = [
+    "WESTERN MEDITERRANEAN",
+    "CENTRAL MEDITERRANEAN",
+    "EASTERN MEDITERRANEAN",
+  ];
+  textAlign(LEFT, TOP);
+  textSize(15 * s);
+  textStyle(NORMAL);
+
+  // la x dei totali è uguale per tutte le rotte, partono dal nome più lungo, + 10 di spazio
+  let xTotali = m + max(textWidth(nomiRotte[0]), textWidth(nomiRotte[1]), textWidth(nomiRotte[2])) + 10 * s;
+
+  for (let rotta = 0; rotta < 3; rotta++) {
+    let yRotta = yInizioGrafico + rotta * altezzaFascia + 10 * s;
+    fill(bianco);
+    text(nomiRotte[rotta], m, yRotta);
+
+    fill(chiaro);
+    text(
+      conVirgola(totaliRotta[rotta]) + " victims",
+      xTotali,
+      yRotta,
+    );
+  }
+
+  // ---------- legenda ----------
+  let yRigaLegenda = py(871); //scritte e cerchi stanno sulla stessa y
+  textSize(12 * s);
+  textStyle(NORMAL);
+
+  fill(bluScuro);
+  circle(m + 6 * s, yRigaLegenda, 11 * s);
+  fill(bianco);
+  textAlign(LEFT, CENTER);
+  text(
+    "Each circle is one incident, sized by its victims",
+    m + 19 * s,
+    yRigaLegenda,
+  );
+
+  // a destra: il cerchio più piccolo (1 vittima) e il più grande
+  let rPiccolo = ((sqrt(1) * 0.85 + 2) / 2) * s;
+  let rGrande = ((sqrt(maxVittime) * 0.85 + 2) / 2) * s;
+  let etichettaGrande = conVirgola(maxVittime) + " victims";
+
+  textAlign(RIGHT, CENTER);
+  fill(bianco);
+  text(etichettaGrande, width - m, yRigaLegenda);
+  let xGrande = width - m - textWidth(etichettaGrande) - 10 * s - rGrande;
+  fill(bluScuro);
+  circle(xGrande, yRigaLegenda, rGrande * 2);
+  let xUno = xGrande - rGrande - 14 * s;
+  fill(bianco);
+  text("1", xUno, yRigaLegenda);
+  fill(bluScuro);
+  circle(xUno - textWidth("1") - 8 * s - rPiccolo, yRigaLegenda, rPiccolo * 2);
+
+  // ---------- hover ----------
+  // la mostro solo se il mouse è su una casella che ha almeno un incidente
+  if (annoSopra >= 0 && incidentiCella[rottaSopra * 13 + annoSopra] > 0) {
+    let cella = rottaSopra * 13 + annoSopra;
+    // larghezza del riquadro: quanto è lunga la scritta più lunga (la rotta o le vittime) + 16 di margine a sinistra e 16 a destra
+    textSize(13 * s);
+    textStyle(BOLD);
+    let lunghezzaRotta = textWidth(nomiRotte[rottaSopra]);
+    textSize(23 * s);
+    textStyle(NORMAL);
+    let lunghezzaVittime = textWidth(
+      conVirgola(vittimeCella[cella]) + " victims",
+    );
+    let larghezzaF = max(lunghezzaRotta, lunghezzaVittime) + 32 * s;
+    // altezza: stesso spazio vuoto sopra la prima scritta e sotto l'ultima
+    let altezzaF = 111 * s;
+
+    // la finestra segue il mouse
+    let xF = mouseX + 15 * s;
+    let yF = mouseY + 15 * s;
+
+    // se esce a destra o in basso, si sposta dall'altra parte del mouse
+    if (xF + larghezzaF > width - m) {
+      xF = mouseX - 15 * s - larghezzaF;
+    }
+    if (yF + altezzaF > height) {
+      yF = mouseY - 15 * s - altezzaF;
+    }
+
+    // riquadro bianco
+    noStroke();
+    fill(bianco);
+    rect(xF, yF, larghezzaF, altezzaF, 8 * s);
+
+    // testi dentro la finestra
+    let xT = xF + 16 * s;
+    textAlign(LEFT, TOP);
+
+    textStyle(NORMAL); // niente grassetto dentro il riquadro
+
+    fill(grigioScuro); // anno
+    textSize(11 * s);
+    text(2014 + annoSopra, xT, yF + 13 * s);
+
+    fill(scuro); // nome della rotta
+    textSize(13 * s);
+    textStyle(BOLD); // solo la rotta in grassetto
+    text(nomiRotte[rottaSopra], xT, yF + 30 * s);
+    textStyle(NORMAL);
+
+    textSize(23 * s); // vittime della casella
+    text(conVirgola(vittimeCella[cella]) + " victims", xT, yF + 50 * s);
+
+    fill(grigioScuro); // incidenti della casella
+    textSize(11 * s);
+    text(incidentiCella[cella] + " incidents", xT, yF + 86 * s);
   }
 }
 
-// clic su una rotta in un anno: apro il livello 2
-function mouseClicked() {
-  if (rottaSelezionata != -1) {
-    window.location.href = "livello-2.html?rotta=" + rotte[rottaSelezionata] + "&anno=" + anni[annoSelezionato];
-  }
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  disposte = false; // quando cambia la finestra le bolle vanno risistemate con le misure nuove
 }
 
-// POSIZIONI CERCHI
-
-// decide dove va ogni cerchio
-function disponiCerchi() {
-  // 1. svuoto le celle
-  for (let cella = 0; cella < 39; cella++) {
-    pesi[cella] = 0;
-    quanti[cella] = 0;
+function disponiBolle(s, m, larghezzaAnno) {
+  let spazio = 2.5 * s; //spazio vuoto tra una bolla e l'altra
+  //pesi quanto spazio occupano le bolle di ogni casella (3 rotte x 13anni = 39 caselle), all'inizio tutte a 0
+  let pesi = [];
+  for (let c = 0; c < 39; c++) {
+    pesi.push(0);
   }
 
-  // 2. calcolo la grandezza di ogni cerchio e quanto spazio occupa in tutto ogni cella
-  for (let i = 0; i < numeroIncidenti; i++) {
-    // diametro tra diametroMinimo (1 vittima) e diametroMassimo (1022 vittime).
-    // uso sqrt perché è l'AREA del cerchio che deve crescere con le vittime
-    let diametro = map(sqrt(vittimeIncidente[i]), 1, sqrt(maxVittime), diametroMinimo, diametroMassimo) * scala;
-    raggioCerchio[i] = diametro / 2;
+  // per ogni bolla: calcolo il raggio in pixel e aggiungo il suo spazio al peso della sua casella
+  for (let i = 0; i < bolle.length; i++) {
+    let b = bolle[i];
 
-    let raggioConSpazio = raggioCerchio[i] + spazioCerchi * scala;
-    let cella = rottaIncidente[i] * 13 + annoIncidente[i];
+    // salva dentro la bolla il raggio in pixel
+    b.raggio = b.r * s;
+
+    // numero della casella: ogni rotta salta 13 caselle (gli anni della rotta prima)
+    // es. Central 2016 → 1 * 13 + 2 = 15
+    let cella = b.rotta * 13 + b.colonna;
+
+    // spazio occupato dalla bolla: (raggio + spazio) al quadrato, perché l'area dipende dal raggio al quadrato
+    let raggioConSpazio = b.raggio + spazio;
     pesi[cella] = pesi[cella] + raggioConSpazio * raggioConSpazio;
   }
 
-  // 3. faccio cadere i cerchi nell'ordine del CSV
-  for (let i = 0; i < numeroIncidenti; i++) {
-    cadiNellAnno(i);
+  // ---------- caduta bolle una alla volta ----------
+  for (let i = 0; i < bolle.length; i++) {
+    let b = bolle[i];
 
-    // segno tra i cerchi già sistemati della sua cella
-    let cella = rottaIncidente[i] * 13 + annoIncidente[i];
-    lista[cella * maxPerCella + quanti[cella]] = i;
-    quanti[cella] = quanti[cella] + 1;
-  }
-}
+    // cerco le bolle già cadute (quelle prima di i) nella stessa casella: stessa rotta e stessa colonna
+    let vicine = [];
+    for (let j = 0; j < i; j++) {
+      let altra = bolle[j];
+      if (altra.rotta == b.rotta && altra.colonna == b.colonna) {
+        vicine.push(altra);
+      }
+    }
 
-// ogni pallino si mette nella posizione vuota 
-// quindi il mucchio cresce
-function cadiNellAnno(i) {
-  let rotta = rottaIncidente[i];
-  let anno = annoIncidente[i];
-  let cella = rotta * 13 + anno;
-  let raggio = raggioCerchio[i];
-  let spazio = spazioCerchi * scala;
+    //numero della casella della bolla
+    let cella = b.rotta * 13 + b.colonna;
 
-  // il cerchio può stare solo dentro il suo anno +  mezzo spazio dai bordi così non tocca l'anno vicino
-  let xSinistra = margineLati + anno * larghezzaAnno + raggio + spazio / 2;
-  let xDestra = margineLati + (anno + 1) * larghezzaAnno - raggio - spazio / 2;
+    //la bolla può stare solo dentro il suo anno, con mezzo spazio dai bordi, così nn tocca le bolle dell'anno vicin0
+    let xSinistra = m + b.colonna * larghezzaAnno + b.raggio + spazio / 2;
+    let xDestra = m + (b.colonna + 1) * larghezzaAnno - b.raggio - spazio / 2;
 
-  let punteggioMigliore = 100000;
+    //per trovare la posizione più vuota
+    let punteggioMigliore = 100000;
 
-  // provo tutte le x dell'anno
-  for (let x = xSinistra; x <= xDestra; x = x + 1) {
+    // provo tutte le x dell'anno, un pixel alla volta
+    for (let x = xSinistra; x <= xDestra; x = x + 1) {
+      // fin dove scende? appoggiata sul fondo (il centro è un raggio sopra)
+      let y = -b.raggio;
 
-    let y = -raggio;
-    for (let n = 0; n < quanti[cella]; n++) {
-      let altro = lista[cella * maxPerCella + n];
-      let dx = x - xCerchio[altro];
-      let minima = raggioCerchio[altro] + raggio + spazio; // i centri devono stare almeno a questa distanza
-      if (dx * dx < minima * minima) {
-        let ySopra = yCerchio[altro] - sqrt(minima * minima - dx * dx); // appoggiato sopra l'altro
-        if (ySopra < y) {
-          y = ySopra;
+      // se tocca una bolla già caduta, si appoggia sopra di lei
+      for (let k = 0; k < vicine.length; k++) {
+        let v = vicine[k];
+        let dx = x - v.x; // distanza orizzontale tra i due centri
+        let minima = v.raggio + b.raggio + spazio; // i centri devono stare almeno a questa distanza
+        if (dx * dx < minima * minima) {
+          // Pitagora: il lato lungo è minima, quello in basso è dx, quello verticale è quanto sta più in alto
+          let ySopra = v.y - sqrt(minima * minima - dx * dx);
+          // se ci sono più vicine sotto, si ferma su quella più alta (y più piccola = più in alto)
+          if (ySopra < y) {
+            y = ySopra;
+          }
         }
       }
-    }
 
-// ogni anno ha un peso. Se l'onda saltasse da un peso piccolo a uno grande al confine tra due anni, verrebbe un gradino. 
-// Per evitarlo, tra il centro di uno e il centro di un altro l'altezza cresce piano piano
+      //onda quanto dovrebbe essere alto il mucchio in quel punto.
+      //posizione = a che punto sono rispetto ai centri degli anni: 0 = centro del 2014, 1 centro del 2015...
+      let posizione = (x - m - larghezzaAnno / 2) / larghezzaAnno;
 
-    // passa piano piano dal peso di un anno a quello dopo
-    let posizione = (x - margineLati - larghezzaAnno / 2) / larghezzaAnno; // 0 = centro degli anni, mi dice a che punto sono
-    let onda = pesi[cella];
-    if (posizione > 0 && posizione < 12) { //serve x 2014 e 2026 che hanno un solo anno vicino
-      let annoPrima = int(posizione);
-      onda = map(posizione, annoPrima, annoPrima + 1, pesi[rotta * 13 + annoPrima], pesi[rotta * 13 + annoPrima + 1]);
-    }
+      //di base l'onda è il peso del suo anno
+      let onda = pesi[cella];
 
-    //  tengo la x dove il mucchio è più basso rispetto all'onda
-    let punteggio = (-y + raggio) / (onda + 1); 
-    // (-y + raggio) quanto è alto il mucchio in quel punto se ci metto il pallino
-    //onda --> quanto dobrebbe essere alto li
-    //divido x ottenere quanto è gia pieno
-    if (punteggio < punteggioMigliore) {
-      punteggioMigliore = punteggio;
-      xCerchio[i] = x;
-      yCerchio[i] = y; //in modo che il pallino vada nel posto + vuoto di tutti
-    }
-  }
-}
+      //tra il centro di un anno e quello dopo, l'onda passa piano dal peso dell'uno a quello dell'altro
+      if (posizione > 0 && posizione < 12) {
+        let annoPrima = floor(posizione); //l'anno a sx floor toglie la virgola
+        onda = map(
+          posizione,
+          annoPrima,
+          annoPrima + 1,
+          pesi[b.rotta * 13 + annoPrima],
+          pesi[b.rotta * 13 + annoPrima + 1],
+        );
+      }
 
-// MOUSE
+      //punteggio quanto è già pieno questo punto rispetto all'onda
+      //altezza del mucchio se metto qui la bolla diviso quanto dovrebbe essere alto + 1 cosi non si divide mai x 0
+      let punteggio = (-y + b.raggio) / (onda + 1);
 
-// in quale rotta e in quale anno si trova il mouse
-function trovaCella() {
-  rottaSelezionata = -1; //il mouse non è su niente
-  annoSelezionato = -1; //il mouse non è su niente
-  if (mouseX > margineLati && mouseX < width - margineLati) { 
-    //x controllare che il mouse non sia nei margini a sinistra o a destra dove non ci sono anni.
-    
-    let anno = int((mouseX - margineLati) / larghezzaAnno); //x capire in quale colonna si trova il mouse
-    for (let rotta = 0; rotta < 3; rotta++) { //x capire quale rotta sono sopra col mouse
-      let alto = yEtichette[rotta] + 20 * scala;
-      let basso = yBasi[rotta] + 10 * scala;
-
-      if (mouseY > alto && mouseY < basso && totIncidenti[rotta * 13 + anno] > 0) {
-        rottaSelezionata = rotta;
-        annoSelezionato = anno;
-        //Se il mouse è tra alto e basso  e in quella cella c'è almeno un incidente 
-        // allora ha trovato la cella e si segna rotta e anno.
+      if (punteggio < punteggioMigliore) {
+        punteggioMigliore = punteggio;
+        b.x = x;
+        b.y = y;
       }
     }
   }
 }
 
-// DISEGNO
-
-// scrive un numero con la virgola delle migliaia  
-// seguito da una parola
-function scriviNumero(n, dopo, x, y) {
+// scrive un numero con la virgola delle migliaia: 35692 --> "35,692"
+function conVirgola(n) {
   if (n < 1000) {
-    text(n + dopo, x, y);
-  } else {
-    let migliaia = int(n / 1000);
-    let resto = n % 1000;
-    let zeri = "";
-    if (resto < 100) {
-      zeri = "0";
-    }
-    if (resto < 10) {
-      zeri = "00";
-    }
-    text(migliaia + "," + zeri + resto + dopo, x, y);
+    return n; // sotto mille non serve la virgola
+  }
+  let migliaia = floor(n / 1000); // 35692 --> 35
+  let resto = n - migliaia * 1000; // 35692 - 35000 = 692
+  // se il resto è piccolo mancano gli zeri davanti: 35045 deve diventare "35,045" e non "35,45"
+  let zeri = "";
+  if (resto < 100) {
+    zeri = "0";
+  }
+  if (resto < 10) {
+    zeri = "00";
+  }
+  return migliaia + "," + zeri + resto;
+}
+
+//click per aprire livello 2
+function mousePressed() {
+  if (annoSopra >= 0 && incidentiCella[rottaSopra * 13 + annoSopra] > 0) {
+    // nomi delle rotte scritti come nel CSV, perché il livello 2 li confronta con quelli
+    let nomiCSV = [
+      "Western Mediterranean",
+      "Central Mediterranean",
+      "Eastern Mediterranean",
+    ];
+    window.location.href =
+      "livello-2.html?rotta=" +
+      nomiCSV[rottaSopra] +
+      "&anno=" +
+      (2014 + annoSopra);
   }
 }
 
-function disegnaTitolo() {
-  fill(bianco);
-  textSize(58 * scala);
-  textWeight(700);
-  text("Mediterranean", margineLati, altezzaHeader + 51 * scala);
-  fill(chiaro);
-  textSize(38 * scala);
-  textWeight(500);
-  text("2014–2026", margineLati, altezzaHeader + 110 * scala);
-
-  push();
-  textAlign(RIGHT, TOP);
-  fill(bianco);
-  textSize(92 * scala);
-  textWeight(700);
-  scriviNumero(totaleVittime, "", width - margineLati, altezzaHeader + 41 * scala);
-  textSize(22 * scala);
-  textWeight(400);
-  text("victims", width - margineLati, altezzaHeader + 122 * scala);
-  pop();
-}
-
-function disegnaFlussi() {
-  // nome e totale di ogni rotta
-  for (let rotta = 0; rotta < 3; rotta++) {
-    textSize(16 * scala); // nome della rotta più grande (prima era 12)
-    textWeight(500);
-    fill(bianco);
-    text(rotteMaiuscolo[rotta], margineLati, yEtichette[rotta]);
-    textSize(14 * scala);
-    textWeight(400);
-    fill(chiaro);
-    scriviNumero(totaliRotta[rotta], " victims", margineLati + 240 * scala, yEtichette[rotta] + 2 * scala); // più a destra, perché il nome è più lungo
-  }
-
-  // un cerchio per incidente; bianchi quelli della rotta e dell'anno sotto il mouse
-  noStroke();
-  for (let i = 0; i < numeroIncidenti; i++) {
-    if (rottaIncidente[i] == rottaSelezionata && annoIncidente[i] == annoSelezionato) {
-      fill(bianco); // cerchi sotto il mouse in bianco
-    } else {
-      fill(bluNotte);
-    }
-    circle(xCerchio[i], yBasi[rottaIncidente[i]] + yCerchio[i], raggioCerchio[i] * 2);
-  }
-}
-
-function disegnaAnni() {
-  push();
-  textAlign(CENTER, TOP);
-  textSize(18 * scala);
-  textWeight(400);
-  for (let anno = 0; anno < 13; anno++) {
-    if (anno == annoSelezionato) {
-      fill(bianco);
-    } else {
-      fill(chiaro);
-    }
-    text(anni[anno], margineLati + anno * larghezzaAnno + larghezzaAnno / 2, height - 95 * scala);
-  }
-  pop();
-}
-
-function disegnaLegenda() {
-  let y = height - 30 * scala; // centro della riga della legenda, in fondo alla pagina
-
-  push();
-  textAlign(LEFT, CENTER);
-  textSize(15 * scala);
-  textWeight(400);
-
-  // cosa vuol dire un cerchio
-  fill(bianco);
-  text("Each circle is one incident. The bigger the circle, the more victims.", margineLati, y);
-
-  // cerchi di esempio con il loro numero di vittime
-  let esempi = [1, 100, 1022]; // vittime dei cerchi di esempio
-  let spazi = [85, 115, 130]; 
-  let x = width - margineLati - 330 * scala; 
-
-  for (let n = 0; n < 3; n++) {
-    let diametro = map(sqrt(esempi[n]), 1, sqrt(maxVittime), diametroMinimo, diametroMassimo) * scala;
-    fill(bluNotte);
-    circle(x + diametro / 2, y, diametro); // stesso cerchio del disegno
-    fill(bianco);
-    if (esempi[n] == 1) {
-      text("1 victim", x + diametro + 8 * scala, y);
-    } else {
-      scriviNumero(esempi[n], " victims", x + diametro + 8 * scala, y);
-    }
-    x = x + spazi[n] * scala;
-  }
-  pop();
-}
-
-// finestra con anno, rotta, vittime e incidenti della cella sotto il mouse
-function disegnaFinestra() {
-  let cella = rottaSelezionata * 13 + annoSelezionato;
-  let larghezza = 250 * scala;
-  let altezza = 160 * scala;
-
-  // sopra il flusso per la prima rotta sotto, per non coprire il titolo
-  let x = margineLati + annoSelezionato * larghezzaAnno + larghezzaAnno / 2 - larghezza / 2;
-  if (x < margineLati) {
-    x = margineLati; // non esce a sinistra
-  }
-  if (x > width - margineLati - larghezza) {
-    x = width - margineLati - larghezza; // non esce a destra
-  }
-  let y = yBasi[rottaSelezionata] - 133 * scala - altezza;
-  if (rottaSelezionata == 0) {
-    y = yBasi[rottaSelezionata] + 20 * scala;
-  }
-
-  noStroke();
-  fill(bianco);
-  rect(x, y, larghezza, altezza, 8 * scala); // l'ultimo numero arrotonda gli angoli
-
-  let xTesto = x + 16 * scala;
-  fill(grigioScuro);
-  textSize(12 * scala);
-  textWeight(400);
-  text(anni[annoSelezionato], xTesto, y + 16 * scala);
-
-  fill(scuro);
-  textSize(16 * scala);
-  textWeight(500);
-  text(rotte[rottaSelezionata], xTesto, y + 33 * scala);
-
-  textSize(28 * scala);
-  textWeight(700);
-  if (totVittime[cella] == 1) {
-    text("1 victim", xTesto, y + 60 * scala);
-  } else {
-    scriviNumero(totVittime[cella], " victims", xTesto, y + 60 * scala);
-  }
-
-  fill(grigioScuro);
-  textSize(13 * scala);
-  textWeight(400);
-  if (totIncidenti[cella] == 1) {
-    text("1 incident", xTesto, y + 103 * scala);
-  } else {
-    text(totIncidenti[cella] + " incidents", xTesto, y + 103 * scala);
-  }
-
-  // livello 2
-  text("Click to open", xTesto, y + 130 * scala);
+// da una y pensata per la finestra 1440 x 900 alla y della finestra vera:
+// i primi 57 px sono l'header, che non cambia; si adatta solo lo spazio sotto
+function py(y) {
+  return 57 + ((y - 57) * (height - 57)) / (900 - 57);
 }

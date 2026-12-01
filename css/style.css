@@ -3,7 +3,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
-  font-family: "dm-sans", sans-serif;
+  font-family: "Sora", sans-serif;
   color: #e9eef5;
 }
 
@@ -67,7 +67,8 @@ h1 {
 
 /* per richiamare la classe, con cui abbiamo nominato ogni pagina html si mette .nomeclasse */
 .introduzione {
-  background: linear-gradient(to bottom, #3F71A6, #2B5080);
+  /* più scuro degli altri livelli: i testi bianchi si leggono meglio sopra le bolle */
+  background: linear-gradient(to bottom, #1c3a63 0%, #152c4d 35%, #0c1a30 70%, #060e1a 100%);
 }
 
 .insieme {
@@ -174,124 +175,208 @@ h1 {
   font-weight: 500;
 }
 
-/* pagina about us */
-.chi-siamo main {
-  margin: 0 2.78vw;
+/* header come nel mockup: testo 12px, link a destra in grigio-blu */
+header {
+  padding-top: 20px;
 }
 
-/* titolone */
-.chi-siamo h1 {
-  margin: 64px 0 8px;
-  font-size: 58px;
-  font-weight: 700;
+header a {
+  font-size: 12px;
 }
 
-/* sottotitolo */
-.chi-siamo .sottotitolo {
+#logo {
+  font-weight: 500;
+}
+
+nav a {
+  font-weight: 400;
+  color: #8a99ae;
+}
+
+/* livelli 1, 2 e 3: la pagina non scorre e il canvas sta fermo dietro a tutta la finestra */
+.insieme,
+.incidenti,
+.detail-incidente {
+  overflow: hidden;
+}
+
+.insieme canvas,
+.incidenti canvas,
+.detail-incidente canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+/* l'header resta sopra al canvas, così i suoi link si possono cliccare */
+.insieme header,
+.incidenti header,
+.detail-incidente header {
+  position: relative;
+  z-index: 1;
+}
+
+/* bottoni creati in livelloTre.js con createButton: forma a pillola.
+   misure e colori li cambia livelloTre.js con .size() e .style() */
+.detail-incidente button {
+  padding: 0;
+  font-family: "Sora", sans-serif;
+  font-weight: 400;
+  border: 1px solid #2c3d57;
+  border-radius: 999px;
+  background: none;
   color: #bcc9d8;
+  cursor: pointer;
 }
 
-/* 6 cerchi in fila*/
-.persone {
-  display: flex;
+/* ---------- introduzione (index.html) con le bolle di js/introduzione.js ---------- */
+
+/* niente bold: solo il titolo è in grassetto */
+.introduzione {
+  font-family: "Sora", sans-serif;
+  font-weight: 400;
+}
+
+/* il canvas sta fermo dietro ai testi mentre la pagina scorre */
+.introduzione canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none; /* così non blocca i click su freccia e bottone */
+}
+
+/* i testi stanno sopra al canvas */
+.introduzione .schermata {
+  z-index: 1;
+}
+
+/* la frase su IOM: da sola, al centro di tutta la schermata */
+.introduzione .frase-sola {
+  max-width: 34ch;
+  font-size: 30px;
+}
+
+/* due numeri: uno a sinistra e uno a destra, alla stessa altezza (anche le descrizioni).
+   le bolle dietro ai testi diventano più trasparenti (lo fa introduzione.js) */
+.introduzione .schermata.coppia {
+  flex-direction: row;
   justify-content: space-between;
-  margin-top: 22vh;
+  align-items: flex-start;
+  align-content: center;
+  flex-wrap: wrap;
+  text-align: left;
+  padding: 0 6vw;
+  box-sizing: border-box;
 }
 
-.persona {
-  width: 13.9vw;
-  height: 13.9vw;
-  border-radius: 50%;
-  background: #1c3657;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  font-size: 22px;
-  line-height: 1.2;
+.introduzione .coppia .colonna {
+  width: 38vw;
 }
 
-/* pagina metodo*/
-
-.fonti main {
-  margin: 0 2.78vw;
-  padding-bottom: 64px;
+/* nelle finestre strette i numeri si rimpiccioliscono, così non si sovrappongono */
+.introduzione .coppia .numero-grande {
+  font-size: min(150px, 9vw);
 }
 
-.fonti h1 {
-  margin: 64px 0 8px;
-  font-size: 58px;
+/* cifre tutte larghe uguali: mentre il numero conta non "balla" */
+.introduzione .conta {
+  font-variant-numeric: tabular-nums;
+}
+
+.titolo-intro {
+  margin: 0;
+  font-size: 56px;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-.fonti .sottotitolo {
-  color: #bcc9d8;
+.introduzione .numero-grande {
+  font-size: 150px;
+  font-weight: 400;
+  line-height: 1.1;
 }
 
-.colonne {
-  display: flex;
-  gap: 2.78vw;
-  margin-top: 64px;
+.introduzione .sottotitolo {
+  max-width: 34ch;
+  font-size: 24px;
+  font-weight: 400;
 }
 
-.colonna {
-  flex: 1;
-  border-top: 1px solid #8aa3c2;
-  padding-top: 16px;
+.introduzione .testo {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.45;
 }
 
-.colonna p {
-  margin: 0 0 14px;
-  font-size: 17px;
-  line-height: 1.6;
+.introduzione #sezione-fine .testo {
+  max-width: 30ch;
+  margin-bottom: 40px;
 }
 
-.colonna .etichetta {
-font-size: 11px;
-letter-spacing: 1px;
-text-transform: uppercase;
-color: #bcc9d8;
+/* nota dell'ultima parte: chiara come gli altri testi, così si legge sopra le bolle */
+.introduzione .nota {
+  font-weight: 400;
+  color: #e9eef5;
 }
 
-.colonna .piccolo {
-font-size: 13px;
+.introduzione .bottone {
+  font-weight: 400;
 }
 
-.sottolineato {
-  text-decoration: underline;
+/* logo (assets/logo.svg) subito sopra al titolo: il titolo fa da nome del logo */
+.logo-sito {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 20px;
 }
 
-.riga-legenda {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+/* ---------- PAGINE livello-1.html, livello-2.html, livello-3.html (body class "sora") ---------- */
+
+body.sora {
+  overflow: hidden; /* la pagina non scorre */
 }
 
-.pallino {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+/* il canvas sta fermo dietro a tutta la finestra */
+body.sora canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
 }
 
-.anello {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  border: 1.5px solid;
+/* header come nei mockup (vale per TUTTE le pagine): testo a 22px dal bordo, linea a 56px, bianca al 35% */
+header {
+  position: relative;
+  z-index: 1; /* sopra al canvas, così i link si possono cliccare */
+  padding-top: 22px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
 }
 
-.rosso {
-  background: #de4c55;
+header a,
+#logo {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 15px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #ffffff; /* prima #e9eef5: bianco pieno per il contrasto (WCAG AA) */
 }
 
-.chiaro {
-  background: #bcc9d8;
+nav {
+  gap: 32px; /* spazio tra Sources and method e About us */
 }
 
-.bordo-rosso {
-  border-color: #de4c55;
+/* il mare diventa più scuro a ogni livello */
+.mediterraneo {
+  /* prima #799fd1 -> #1a467f: il più chiaro possibile con il testo bianco ancora leggibile (contrasto WCAG AA almeno 4.5) */
+  background: linear-gradient(to bottom, #4e79ac, #2f5893);
 }
 
-.bordo-chiaro {
-  border-color: #bcc9d8
+.rotta {
+  background: #1a467f;
+}
+
+.incidente {
+  background: #13335d;
 }
