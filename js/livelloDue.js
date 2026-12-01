@@ -288,22 +288,22 @@ function postoLibero(b, partenza, messe, sinistra, destra) {
 
   // il primo posto dentro la colonna in cui non tocca nessuna vicina
   for (let p of posti) {
-    if (p >= sinistra && p <= destra) {
-      let libero = true;
+    if (p >= sinistra && p <= destra) { // dentro la colonna, quindi maggiore di sx e minore di dx
+      let libero = true; // assume che il posto sia libero, poi lo verifica
       for (let v of vicine) {
         let distanza = (v.diametro + b.diametro) / 2 + spazio;
         let dx = v.x - p;
         let dy = v.y - b.y;
         if (dx * dx + dy * dy < distanza * distanza - 0.01) {
-          libero = false;
+          libero = false; // se tocca una vicina, non è libero e passa al prossimo posto
         }
       }
       if (libero) {
-        return p;
+        return p; // se è libero lo restituisce e smette di cercare
       }
     }
   }
-  return -1;
+  return -1; // se non trova posto libero restituisce -1
 }
 
 // un cerchio scuro per ogni incidente, con dentro i suoi pallini
@@ -312,7 +312,7 @@ function disegnaBolle() {
   for (let b of bolle) {
     noStroke();
     fill(bolla);
-    circle(px(b.x), py(b.y), b.diametro * s);
+    circle(px(b.x), py(b.y), b.diametro * s); // cerchio scuro per l'incidente
     // i pallini sono spostati rispetto al centro della bolla
     for (let p of b.pallini) {
       disegnaPallino(p, px(b.x) + p.x * s, py(b.y) + p.y * s, s);
@@ -338,7 +338,7 @@ function disegnaPallino(p, x, y, s) {
 // finestra bianca con i dati della bolla sotto il mouse, come nel livello 1
 function disegnaFinestra() {
   let s = scala();
-  let m = width * 0.0278;
+  let m = width * 0.0278; // margine 
 
   // cerco la bolla sotto il mouse
   bollaSopra = null;
