@@ -1,4 +1,6 @@
 
+//VARIABILI PER LE ANIMAZIONI LISTA
+
 let data; // tabella del CSV: una riga = un incidente
 let bolle = []; // lista con un oggetto per ogni incidente
 
@@ -15,10 +17,11 @@ let numeri = [
 
 let durataConta = 72; // quanti fotogrammi dura il conteggio: a 60 al secondo, circa 1.2 secondi
 
-let bordo = 0; // quanto è acceso il bordo delle bolle: 0 = poco, 1 = molto
 
+// SET UP  - PREPARARAZIONE
 async function setup() {
   createCanvas(windowWidth, windowHeight);
+  pixelDensity(3); // più pixel nel canvas: le bolle restano nitide anche se faccio zoom
   angleMode(DEGREES); // gli angoli sono in gradi
 
   data = await loadTable("assets/mediterraneo.csv", ",", "header");
@@ -26,7 +29,7 @@ async function setup() {
   randomSeed(7); // così le posizioni "a caso" sono sempre le stesse
 
   for (let rowNumber = 0; rowNumber < data.getRowCount(); rowNumber++) {
-    let bolla = {
+    let bolla = { //il for crea una bolla con posto a caso, collegata al CSV e quando comparirà 
       x: random(1), // posizione tra 0 e 1 (poi la moltiplico per la larghezza della finestra)
       y: random(1),
       totale: data.getNum(rowNumber, "total number of dead and missing"), // morti + dispersi
@@ -59,22 +62,11 @@ function draw() {
 
   //BOLLE - ANIMAZIONE
   
-  // per fare in modo che il bordo delle bolle si accende piano quando sono nella sezione dei dispersi, poi si spegne piano
-  let bordoObiettivo = 0;
-  if (sezioneArrivata("sezione-vittime")) {
-    bordoObiettivo = 1;
-  }
-  bordo = bordo + (bordoObiettivo - bordo) * 0.05; // per accendere il bordo delle bolle piano piano, invece che di colpo. 
-  // a ogni fotogtamma il bordo prima si accende sempre di piu poi si spegne
-
   // all'inizio della pagina le bolle sobo il 15%, alla fine tutte
   let quante = map(pagina, 0, 1, 0.15, 1);
 
   // dimensioni: sqrt --> così l'AREA della bolla è proporzionale alle vittime
   let scala = (min(width, height) * 0.1) / sqrt(1022); // 1022 = vittime dell'incidente più grande
-
-  // le bolle stanno dietro ai testi quindi prima di disegnarle richiamo i testi
-  let testi = rettangoliTesti();
 
   // DISEGNO LE BOLLE
   // colore: all'inizio chiaro, scorrendo diventa blu scuro
@@ -101,17 +93,9 @@ function draw() {
 
       // trasparenza 
       let trasparenza = map(pagina, 0, 1, 64, 128) * comparsa;
-      let trasparenzaBordo = (map(pagina, 0, 1, 90, 20) + 100 * bordo) * comparsa;
-
-      // dietro ai testi la bolla diventa molto più trasparente, così le scritte si leggono
-      if (dietroAUnTesto(x, y, testi)) {
-        trasparenza = trasparenza * 0.2;
-        trasparenzaBordo = trasparenzaBordo * 0.2;
-      }
 
       fill(rosso, verde, blu, trasparenza);
-      stroke(233, 238, 245, trasparenzaBordo); // bordo bianco
-      strokeWeight(1);
+      noStroke(); // niente bordo
       circle(x, y, d);
     }
   }
@@ -176,49 +160,6 @@ function sezioneArrivata(id) { //Risponde vero se la schermata riempie quasi tut
 function sezioneVisibile(id) { //Risponde vero se anche solo un pezzetto della schermata è nella finestra
   let s = bordiSezione(id); 
   return s.sotto > 0 && s.sopra < height;
-}
-
-// una lista con un rettangolo per ogni paragrafo che in questo momento si vede
-function rettangoliTesti() {
-  let testi = [];
-  let sezioni = selectAll(".schermata");
-  for (let i = 0; i < sezioni.length; i++) {
-    let sopraSezione = bordiSezione(sezioni[i].id()).sopra;
-    let paragrafi = selectAll("p", sezioni[i]);
-
-    for (let j = 0; j < paragrafi.length; j++) {
-      let p = paragrafi[j];
-      // la posizione del paragrafo è misurata dall'inizio della sua sezione
-      let t = {
-        x: p.position().x,
-        y: sopraSezione + p.position().y,
-        l: p.size().width,
-        a: p.size().height,
-      };
-      if (t.y + t.a > 0 && t.y < height) {
-        testi.push(t); // lo tengo solo se in questo momento si vede
-      }
-    }
-  }
-  return testi;
-}
-
-// vero se il punto (x, y) è sopra a un testo, o a meno di 30 px da un testo.
-// è lo stesso controllo del rollover: il punto sta dentro il rettangolo?
-function dietroAUnTesto(x, y, testi) {
-  let margine = 30;
-  for (let i = 0; i < testi.length; i++) {
-    let t = testi[i];
-    if (
-      x >= t.x - margine && // non troppo a sinistra
-      x <= t.x + t.l + margine && // non troppo a destra
-      y >= t.y - margine && // non troppo in alto
-      y <= t.y + t.a + margine // non troppo in basso
-    ) {
-      return true;
-    }
-  }
-  return false;
 }
 
 // se la finestra cambia grandezza, anche il canvas si adatta
