@@ -1,369 +1,608 @@
-//il livello 3 mostra un incidente specifico. 1 pallino è una persona.
+let data; // tabella del CSV
+let inc = null; // l'incidente scelto (null = non trovato)
+let maxVittime = 1; // incidente più grande del dataset
 
-let data; //dataset
-let riga; //riga incidente scelto
-let altezzaHeader = 15; //spazio tra menu e testi
-let bianco = "#e9eef5"; //colore testi principali
-let grigio = "#8a99ae"; // colore testi secondari
-let linkSopra = false;
+let vista = 0; // 0 = confirmed / assumed dead, 1 = age, 2 = sex
+let NOMI_VISTE = ["Confirmed and assumed dead", "Age", "Sex"];
 
-let altezzaMenu = 65; // altezza dell'header nel CSS
-let vista = "dead";
-let viste = ["dead", "children", "sex"];
-let testiBottoni = ["confirmed dead / assumed to be dead", "children", "sex"];
-let rosso = "#de4c55";
-let verde = "#2bb38a";
-let viola = "#a584e8";
-let salvia = "#9cbf62";
-let ombra = "#34475f";
+// cosa c'è sotto il mouse
+let schedaSopra = -1;
+let linkSopra = -1; // 0 = All routes, 1 = rotta e anno
 
-let rotteMaiuscolo = {
-  "Western Mediterranean": "WESTERN MEDITERRANEAN",
-  "Central Mediterranean": "CENTRAL MEDITERRANEAN",
-  "Eastern Mediterranean": "EASTERN MEDITERRANEAN",
-};
+// misure su una finestra di 1440 x 900
+let y_griglia = 252; // inizio del disco
+let y_schede = 236; // linea sotto le schede
+let misuraLuogo = 22; // misura del testo del luogo
+let righeLuogo = 1; // il luogo può andare su più righe
+let y_fine_griglia = 880; // fine del disco
+
+// colori
+let bianco = "#ffffff"; // bianco pieno
+let chiaro = "#ffffff"; // bianco pieno
+let rosso = "#a3232c"; // confirmed dead
+let rosa = "#d98ca6"; // children
+let lilla = "#b9a3d9"; // females
+let salvia = "#9fb89a"; // males
+let nonRegistrato = "#3a4d6e"; // età o sesso non registrati
+
+// font del sito
+let font_sito = "Sora";
+
+// variabili per le dimensioni del testo
+let testoHeader = 56; // numeri grandi
+let testoPrincipale = 22; // parole sotto i numeri grandi
+let testoSecondario = 14; // scritte piccole
+let testoTitolo = 36; // data
 
 async function setup() {
-  createCanvas(windowWidth, windowHeight - altezzaMenu);
+  createCanvas(windowWidth, windowHeight);
   data = await loadTable("assets/mediterraneo.csv", ",", "header");
 
   let parametri = getURLParams();
-  let id = parametri.id || "2015.MMP00108";
+  let id = parametri.id || "2023.MMP0097";
 
-  riga = data.findRow(id, "main id");
+  // cerco l'incidente e intanto l'incidente più grande del dataset
+  let riga = -1;
+  for (let i = 0; i < data.getRowCount(); i++) {
+    maxVittime = max(maxVittime, data.getNum(i, "total number of dead and missing"));
+    if (data.getString(i, "main id") == id) {
+      riga = i;
+    }
+  }
+  if (riga == -1) {
+    return;
+  }
+  inc = leggiIncidente(riga);
+}
+
+// i dati dell'incidente usati nella pagina
+function leggiIncidente(i) {
+  let vittime = data.getNum(i, "total number of dead and missing");
+  let morti = min(numeroDa(i, "number of dead"), vittime); // in 3 righe i dispersi sono negativi
+  let parti = data.getString(i, "incident date").split("-");
+  return {
+    data: int(parti[2]) + " " + data.getString(i, "month") + " " + parti[0],
+    anno: parti[0],
+    rotta: data.getString(i, "migration route"),
+    luogo: data.getString(i, "location of incident"),
+    paese: data.getString(i, "country of incident"),
+    causa: data.getString(i, "cause of death"),
+    origine: data.getString(i, "country of origin"),
+    vittime: vittime,
+    morti: morti,
+    dispersi: vittime - morti,
+    // campo vuoto = 0; nel csv a volte i bambini, o donne + uomini, superano il totale delle vittime,
+    // quindi li limito così i pallini colorati non sono più delle vittime
+    bambini: min(numeroDa(i, "number of children"), vittime),
+    donne: min(numeroDa(i, "number of females"), vittime),
+    uomini: min(numeroDa(i, "number of males"), vittime - min(numeroDa(i, "number of females"), vittime)),
+  };
 }
 
 function draw() {
-  clear();
-  textFont("dm-sans");
-  textAlign(LEFT, TOP);
+  disegnaSfondo();
   noStroke();
-  let s = min(width / 1440, height / 900); //variaile che vale il valore più piccolo tra quelli inseriti
-  let m = width * 0.0278; //m vale il 2.78% della larghezza
-  let link =
-    "← " +
-    rotteMaiuscolo[riga.getString("migration route")] +
-    " " +
-    riga.getString("incident year");
-
-  textSize(max(12 * s, 10));
-  linkSopra =
-    mouseX > m &&
-    mouseX < m + textWidth(link) &&
-    mouseY > altezzaHeader + 20 * s &&
-    mouseY < altezzaHeader + 38 * s;
-
-  if (linkSopra) {
-    fill(bianco);
-  } else {
-    fill(grigio);
-  }
-
-  text(link, m, altezzaHeader + 22 * s);
-
-  let dataIncidente = riga.getString("incident date");
-  let parti = dataIncidente.split("-");
-  let titolo = int(parti[2]) + " " + riga.getString("month") + " " + parti[0];
-  fill(bianco);
-  textSize(58 * s);
-  text(titolo, m, altezzaHeader + 51 * s);
-
-  let paese = riga.getString("country of incident");
-  fill(grigio);
-  textSize(38 * s);
-  text(paese, m, altezzaHeader + 110 * s);
-
-  let totale = riga.getNum("total number of dead and missing");
-  textAlign(RIGHT, TOP);
-  fill(bianco);
-  textSize(92 * s);
-  text(totale, width - m, altezzaHeader + 41 * s);
-
-  textSize(22 * s);
-  if (totale == 1) {
-    text("victim", width - m, altezzaHeader + 122 * s);
-  } else {
-    text("victims", width - m, altezzaHeader + 122 * s);
-  }
+  textFont(font_sito);
   textAlign(LEFT, TOP);
-
-  let yLegenda = altezzaHeader + 230 * s;
-  fill(grigio);
-  circle(m + 5.8 * s, yLegenda + 7 * s, 10.8 * s);
-  fill(bianco);
-  textSize(16 * s);
-  text("= 1 person", m + 24 * s, yLegenda);
-
-  let yCampi = height - 193 * s;
-  let k = (width - 2 * m) / 1360;
-  fill(grigio);
-  textSize(max(12 * s, 10));
-  text("LOCATION OF INCIDENT", m, yCampi);
-  text("CAUSE OF DEATH", m + 375 * k, yCampi);
-  text("COUNTRY OF ORIGIN", m + 631 * k, yCampi);
- 
-  let luogo = riga.getString("location of incident");
-
-  if (luogo == "") {
-    luogo = "Not recorded";
+  if (!inc) {
+    fill(bianco);
+    textSize(testoTitolo * scala());
+    textAlign(LEFT, BASELINE);
+    text("Incident not found", margine(), yPagina(100) + 28 * scala());
+    return;
   }
-  fill(bianco);
-  textSize(max(15 * s, 12));
-  textLeading(max(21.7 * s, 17));
-  text(luogo, m, yCampi + 23 * s, 340 * k, height - yCampi - 43 * s);
 
-  let causa = riga.getString("cause of death");
-  if (causa == "") {
-    causa = "Not recorded";
-  }
-  fill(bianco);
-  textSize(max(15 * s, 12));
-  textLeading(max(21.7 * s, 17));
-  text(
-    conSpazi(causa),
-    m + 375 * k,
-    yCampi + 23 * s,
-    220 * k,
-    height - yCampi - 43 * s,
-  );
+  sistemaLuogo();
+  trovaSottoMouse();
+  disegnaPannello();
+  disegnaTitolo();
+  disegnaSchede();
+  disegnaGriglia();
 
-  let origine = riga.getString("country of origin");
-  if (origine == "") {
-    origine = "Not recorded";
-  }
-  text(
-    conSpazi(origine),
-    m + 631 * k,
-    yCampi + 23 * s,
-    340 * k,
-    height - yCampi - 43 * s,
-  );
-
-  disegnaFonte(s, m, k, yCampi);
-  disegnaBottoni(s, m);
-  disegnaPallini(s, yLegenda, yCampi);
-
-  if (linkSopra || bottoneSotto() >= 0) {
+  if (schedaSopra >= 0 || linkSopra >= 0) {
     cursor(HAND);
   } else {
     cursor(ARROW);
   }
 }
 
-function mousePressed() {
-  let b = bottoneSotto();
-  if (b >= 0) {
-    vista = viste[b];
+// sfondo sfumato
+function disegnaSfondo() {
+  noStroke();
+  for (let y = 0; y < height; y = y + 2) {
+    //dal blu in alto (17, 38, 74) al blu quasi nero in basso (5, 12, 27)
+    let r = map(y, 0, height, 17, 5);
+    let g = map(y, 0, height, 38, 12);
+    let b = map(y, 0, height, 74, 27);
+    fill(r, g, b);
+    rect(0, y, width, 2);
   }
-
-  if (linkSopra) {
-    let myURL =
-      "livello-2.html?rotta=" +
-      riga.getString("migration route") +
-      "&anno=" +
-      riga.getString("incident year");
-    window.location.href = myURL;
-  }
-}
-
-function conSpazi(testo) {
-  let pezzi = testo.split(",");
-  let risultato = pezzi[0];
-  for (let i = 1; i < pezzi.length; i++) {
-    risultato = risultato + ", " + pezzi[i];
-  }
-  return risultato;
 }
 
 function windowResized() {
-  resizeCanvas(windowWidth, windowHeight - altezzaMenu);
+  resizeCanvas(windowWidth, windowHeight);
 }
 
-// come s e m in draw
-function scalaPagina() {
-  return min(width / 1440, height / 900);
+function mousePressed() {
+  trovaSottoMouse();
+  if (schedaSopra >= 0) {
+    vista = schedaSopra;
+  } else if (linkSopra == 0) {
+    window.location.href = "livello-1.html";
+  } else if (linkSopra == 1) {
+    window.location.href = "livello-2.html?rotta=" + inc.rotta + "&anno=" + inc.anno;
+  }
 }
 
-function marginePagina() {
+// misure
+
+function scala() {
+  return min(width / 1440, (height - 57) / (900 - 57));
+}
+
+//scalo solo lo spazio sotto l'header, che è sempre alto 57
+function yPagina(valore) {
+  return 57 + (valore - 57) * (height - 57) / (900 - 57);
+}
+
+function margine() {
   return width * 0.0278;
 }
 
-// la pillola si adatta al testo
-function larghezzaBottone(i) {
-  let s = scalaPagina();
-  textSize(max(15 * s, 11));
-  return textWidth(testiBottoni[i]) + 38 * s;
+// riga su cui poggia il breadcrumb
+function yBreadcrumb() {
+  return 57 + 20 * scala();
 }
 
-function xBottone(i) {
-  let s = scalaPagina();
-  let x = marginePagina();
+// inizio del pannello a destra
+function xPannello() {
+  let s = scala();
+  return margine() + (width - 2 * margine() - 32 * s) * 1.6 / 2.6 + 32 * s;
+}
+
+// larghezza della colonna di sinistra
+function larghezzaGriglia() {
+  return xPannello() - 32 * scala() - margine();
+}
+
+// disco dei pallini
+// le posizioni dei pallini sono in "passi" (distanza tra due pallini), poi le moltiplico per il passo in pixel
+
+let punti = null; // posizioni dei pallini
+let raggioPallino = 5 / 13; // raggio di un pallino, in passi
+
+// movimento dei pallini, come nel livello 1 e 2
+let movimenti = null; // un movimento per ogni pallino: dove si trova ora e quanto veloce va
+let ampiezzaMovimento = 1.2; // di quanti pixel al massimo un pallino si sposta dal suo posto (come nel livello 1)
+let velocitaMovimento = 0.03; // velocità massima a ogni fotogramma: più è alto, più va veloce
+
+// centro del disco
+function centroDisco() {
+  let x = margine() + larghezzaGriglia() / 2;
+  let y = (yPagina(y_griglia) + yPagina(y_fine_griglia)) / 2;
+  return [x, y];
+}
+
+// raggio del disco di n persone
+function raggioDisco(n) {
+  return sqrt(n / PI) * 1.3 + 1;
+}
+
+// passo in pixel, uguale per tutti: lo scelgo in modo che ci stia anche l'incidente più grande
+function passo() {
+  let spazio = min(larghezzaGriglia(), yPagina(y_fine_griglia) - yPagina(y_griglia)) / 2;
+  return spazio / raggioDisco(maxVittime);
+}
+
+// pallini sparsi nel disco senza toccarsi
+// per ogni pallino provo punti a caso e tengo il primo abbastanza lontano dagli altri
+function calcolaPunti(n) {
+  if (n <= 1) {
+    return [[0, 0]];
+  }
+  randomSeed(7); //così il disegno è sempre uguale
+  let raggioUtile = raggioDisco(n) - raggioPallino;
+  let minima = 2 * raggioPallino + 0.15; //distanza minima tra due pallini
+  let lista = [];
+  for (let i = 0; i < n; i++) {
+    let migliore = [0, 0];
+    let distanzaMigliore = -1;
+    let prova = 0;
+    while (prova < 100 && distanzaMigliore < minima) {
+      //punto a caso nel disco
+      let angolo = random(0, 2 * PI);
+      let d = sqrt(random(0, 1)) * raggioUtile;
+      let x = cos(angolo) * d;
+      let y = sin(angolo) * d;
+      //quanto è lontano dal pallino più vicino
+      let vicino = 1000000;
+      for (let k = 0; k < lista.length; k++) {
+        let distanza = dist(x, y, lista[k][0], lista[k][1]); //https://p5js.org/reference/p5/dist/
+        if (distanza < vicino) {
+          vicino = distanza;
+        }
+      }
+      if (vicino > distanzaMigliore) {
+        distanzaMigliore = vicino;
+        migliore = [x, y];
+      }
+      prova = prova + 1;
+    }
+    lista.push(migliore);
+  }
+
+  //metto in ordine i pallini dal centro verso fuori
+  for (let i = 0; i < lista.length; i++) {
+    let piuVicino = i;
+    for (let j = i + 1; j < lista.length; j++) {
+      if (dist(0, 0, lista[j][0], lista[j][1]) < dist(0, 0, lista[piuVicino][0], lista[piuVicino][1])) {
+        piuVicino = j;
+      }
+    }
+    let scambio = lista[i];
+    lista[i] = lista[piuVicino];
+    lista[piuVicino] = scambio;
+  }
+  return lista;
+}
+
+// movimento dei pallini, come nel livello 1:
+// ogni pallino parte da un punto a caso e ha una sua velocità a caso, così non si muovono tutti insieme
+function preparaMovimenti(n) {
+  let lista = [];
+  for (let i = 0; i < n; i++) {
+    lista.push({
+      spostamentoX: random(-1, 1), // dove si trova ora in orizzontale: -1 = tutto a sinistra, 1 = tutto a destra
+      spostamentoY: random(-1, 1), // dove si trova ora in verticale: -1 = tutto in alto, 1 = tutto in basso
+      velocitaX: random(-velocitaMovimento, velocitaMovimento), // quanto si sposta a ogni fotogramma
+      velocitaY: random(-velocitaMovimento, velocitaMovimento),
+    });
+  }
+  return lista;
+}
+
+// a ogni fotogramma ogni pallino si sposta un poco con la sua velocità;
+// quando arriva al bordo (1 o -1) torna indietro, come una pallina che rimbalza
+function muoviPallini() {
+  for (let mov of movimenti) {
+    mov.spostamentoX = mov.spostamentoX + mov.velocitaX;
+    mov.spostamentoY = mov.spostamentoY + mov.velocitaY;
+    if (mov.spostamentoX > 1) {
+      mov.spostamentoX = 1;
+      mov.velocitaX = -mov.velocitaX;
+    }
+    if (mov.spostamentoX < -1) {
+      mov.spostamentoX = -1;
+      mov.velocitaX = -mov.velocitaX;
+    }
+    if (mov.spostamentoY > 1) {
+      mov.spostamentoY = 1;
+      mov.velocitaY = -mov.velocitaY;
+    }
+    if (mov.spostamentoY < -1) {
+      mov.spostamentoY = -1;
+      mov.velocitaY = -mov.velocitaY;
+    }
+  }
+}
+
+// dati
+
+//campo vuoto = 0
+function numeroDa(i, colonna) {
+  if (data.getString(i, colonna) == "") {
+    return 0;
+  }
+  return data.getNum(i, colonna);
+}
+
+function oppure(testo, alternativa) {
+  if (testo == "") {
+    return alternativa;
+  }
+  return testo;
+}
+
+// gruppi della vista scelta: quanti pallini colorare e di che colore, nell'ordine
+function gruppi() {
+  let ombra = nonRegistrato; // non registrato
+  if (vista == 0) {
+    return [
+      { n: inc.morti, legenda: "Confirmed dead", colore: rosso },
+      { n: inc.dispersi, legenda: "Assumed to be dead", colore: "#ffffff64" }, // bianco trasparente
+    ];
+  }
+  if (vista == 1) {
+    return [
+      { n: inc.bambini, legenda: "Children", colore: rosa },
+      { n: inc.vittime - inc.bambini, legenda: "Not recorded", colore: ombra },
+    ];
+  }
+  return [
+    { n: inc.donne, legenda: "Females", colore: lilla },
+    { n: inc.uomini, legenda: "Males", colore: salvia },
+    { n: inc.vittime - inc.donne - inc.uomini, legenda: "Not recorded", colore: ombra },
+  ];
+}
+
+//il luogo come nel CSV, se è vuoto scrivo il paese
+function luogoIncidente() {
+  return oppure(inc.luogo, inc.paese);
+}
+
+// mouse
+
+function trovaSottoMouse() {
+  let s = scala();
+  schedaSopra = -1;
+  linkSopra = -1;
+
+  // schede
+  textSize(testoSecondario * s);
+  for (let i = 0; i < NOMI_VISTE.length; i++) {
+    let x = xScheda(i);
+    if (mouseX > x && mouseX < x + textWidth(NOMI_VISTE[i]) && mouseY > yPagina(y_schede - 46) && mouseY < yPagina(y_schede)) {
+      schedaSopra = i;
+    }
+  }
+
+  // breadcrumb
+  let pezzi = pezziBreadcrumb();
+  textSize(max(testoSecondario * s, 10));
+  for (let i = 0; i < pezzi.length; i++) {
+    if (pezzi[i].link >= 0 && mouseX > pezzi[i].x && mouseX < pezzi[i].x + pezzi[i].w && mouseY > yBreadcrumb() - 12 * scala() && mouseY < yBreadcrumb() + 4 * scala()) {
+      linkSopra = pezzi[i].link;
+    }
+  }
+}
+
+// disegno
+
+// pezzi del breadcrumb: ← All routes / Central Mediterranean / 2023
+function pezziBreadcrumb() {
+  let s = scala();
+  let testi = ["← All routes", "/", inc.rotta + "  /  " + inc.anno];
+  let link = [0, -1, 1];
+  let pezzi = [];
+  let x = margine();
+  let spazio = 5 * s; //spazio prima e dopo le barre del breadcrumb, lo aggiungo a mano perché textWidth non conta gli spazi all'inizio e alla fine del testo
+  for (let i = 0; i < testi.length; i++) {
+    textSize(max(testoSecondario * s, 10));
+    if (link[i] >= 0) {
+    } else {
+      x += spazio;
+    }
+    let w = textWidth(testi[i]);
+    pezzi.push({ testo: testi[i], x: x, w: w, link: link[i] });
+    x += w;
+    if (link[i] < 0) {
+      x += spazio;
+    }
+  }
+  return pezzi;
+}
+
+function disegnaTitolo() {
+  let s = scala();
+  let m = margine();
+
+  let pezzi = pezziBreadcrumb();
+  textSize(max(testoSecondario * s, 10));
+  textAlign(LEFT, BASELINE); // il testo poggia sulla riga
+  for (let i = 0; i < pezzi.length; i++) {
+    let p = pezzi[i];
+    if (p.link >= 0) {
+      fill(bianco);
+      text(p.testo, p.x, yBreadcrumb());
+      // sottolineatura 2 sotto la riga, più spessa se il mouse è sopra
+      let spessore = 1;
+      if (linkSopra == p.link) {
+        spessore = 2;
+      }
+      rect(p.x, yBreadcrumb() + 2 * s, p.w, spessore);
+    } else {
+      fill(chiaro);
+      text(p.testo, p.x, yBreadcrumb());
+    }
+  }
+
+  textAlign(LEFT, BASELINE);
+  fill(bianco);
+  textSize(testoTitolo * s);
+  text(inc.data, m, yPagina(104) + 28 * s);
+
+  textAlign(LEFT, TOP);
+  fill(255, 255, 255, 168); // bianco trasparente
+  textSize(misuraLuogo * s);
+  textLeading(misuraLuogo * 1.4 * s);
+  text(luogoIncidente(), m, yPagina(158), larghezzaGriglia(), righeLuogo * misuraLuogo * 1.4 * s + 2 * s);
+}
+
+// se il luogo è troppo lungo lo rimpicciolisco,
+// se non ci sta lo stesso va a capo e abbasso le schede
+function sistemaLuogo() {
+  let s = scala();
+  textFont(font_sito);
+  misuraLuogo = testoPrincipale;
+  textSize(misuraLuogo * s);
+  while (misuraLuogo > testoSecondario && textWidth(luogoIncidente()) > larghezzaGriglia()) {
+    misuraLuogo = misuraLuogo - 1;
+    textSize(misuraLuogo * s);
+  }
+  righeLuogo = 1;
+  if (textWidth(luogoIncidente()) > larghezzaGriglia()) {
+    righeLuogo = min(ceil(textWidth(luogoIncidente()) / (larghezzaGriglia() * 0.9)), 3);
+  }
+  y_schede = 236 + (righeLuogo - 1) * 20;
+  y_griglia = 252 + (righeLuogo - 1) * 20;
+}
+
+function xScheda(i) {
+  let s = scala();
+  let x = margine();
+  textSize(testoSecondario * s);
   for (let j = 0; j < i; j++) {
-    x += larghezzaBottone(j) + 8 * s;
+    x += textWidth(NOMI_VISTE[j]) + 26 * s;
   }
   return x;
 }
 
-function yBottoni() {
-  return altezzaHeader + 170 * scalaPagina();
-}
+// schede, con la linea sotto quella scelta
+function disegnaSchede() {
+  let s = scala();
+  // linea sotto le schede
+  fill(255, 255, 255, 191); // bianco trasparente
+  rect(margine(), yPagina(y_schede), larghezzaGriglia(), 1.5);
 
-// -1 se nessuno
-function bottoneSotto() {
-  let s = scalaPagina();
-  let y = yBottoni();
-  for (let i = 0; i < viste.length; i++) {
-    let x = xBottone(i);
-    if (mouseX > x && mouseX < x + larghezzaBottone(i) && mouseY > y && mouseY < y + 38 * s) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-function disegnaBottoni(s, m) {
-  let y = yBottoni();
-  let h = 38 * s;
-  textAlign(CENTER, CENTER);
-  textSize(max(15 * s, 11));
-  for (let i = 0; i < viste.length; i++) {
-    let x = xBottone(i);
-    let w = larghezzaBottone(i);
-    if (viste[i] == vista) {
-      noStroke();
+  textSize(testoSecondario * s);
+  textAlign(LEFT, BASELINE); // i nomi poggiano sulla loro linea di base
+  for (let i = 0; i < NOMI_VISTE.length; i++) {
+    let x = xScheda(i);
+    if (i == vista || i == schedaSopra) {
       fill(bianco);
-      rect(x, y, w, h, h / 2);
-      fill("#0b1626");
     } else {
-      noFill();
-      strokeWeight(1);
-      if (bottoneSotto() == i) {
-        stroke(bianco);
-      } else {
-        stroke("#2c3d57");
+      fill(255, 255, 255, 89); // schede non scelte più trasparenti
+    }
+    text(NOMI_VISTE[i], x, yPagina(y_schede - 28) + 11 * s);
+    if (i == vista) {
+      fill(bianco);
+      rect(x, yPagina(y_schede) - 1, textWidth(NOMI_VISTE[i]), 2);
+    }
+  }
+}
+
+// un pallino per persona; cambiando scheda cambia solo il colore
+function disegnaGriglia() {
+  if (punti == null) {
+    punti = calcolaPunti(inc.vittime);
+    movimenti = preparaMovimenti(punti.length); // dopo i punti, così i punti restano dove erano
+  }
+  muoviPallini(); // a ogni fotogramma i pallini si spostano un poco
+  let ampiezza = ampiezzaMovimento * scala(); // spostamento massimo in pixel
+  let p = passo();
+  let c = centroDisco();
+  let d = 2 * raggioPallino * p; // diametro del pallino
+
+  // cerchio scuro grande quanto i pallini
+  let lontano = 0;
+  for (let i = 0; i < punti.length; i++) {
+    lontano = max(lontano, dist(0, 0, punti[i][0], punti[i][1]));
+  }
+  fill(2, 6, 15, 77);
+  stroke(255, 255, 255, 26);
+  strokeWeight(1);
+  circle(c[0], c[1], 2 * ((lontano + raggioPallino) * p + 10 * p / 13));
+
+  let lista = gruppi();
+  noStroke();
+  let k = 0; // numero del pallino, da 0 a vittime - 1
+  for (let g = 0; g < lista.length; g++) {
+    fill(lista[g].colore);
+    for (let i = 0; i < lista[g].n; i++) {
+      if (k < punti.length) {
+        // il posto del pallino nel disco + il piccolo spostamento del movimento
+        let x = c[0] + punti[k][0] * p + movimenti[k].spostamentoX * ampiezza;
+        let y = c[1] + punti[k][1] * p + movimenti[k].spostamentoY * ampiezza;
+        circle(x, y, d);
       }
-      rect(x, y, w, h, h / 2);
-      noStroke();
-      fill("#bcc9d8");
+      k++;
     }
-    text(testiBottoni[i], x + w / 2, y + h / 2);
   }
-  textAlign(LEFT, TOP);
+  noStroke();
 }
 
-// campo vuoto = 0
-function numero(colonna) {
-  let valore = riga.getString(colonna);
-  if (valore == "") {
-    return 0;
-  }
-  return int(valore);
-}
+//numeri, legenda e informazioni
+function disegnaPannello() {
+  let s = scala();
+  let x = xPannello();
+  let larghezza = width - margine() - x;
+  let soft = bianco; // testi secondari
+  let filetto = "#ffffff24"; // linee sottili, bianco trasparente
+  let y = yPagina(124);
+  textAlign(LEFT, BASELINE); // numeri e parole poggiano sulla loro linea di base
+  let yNumeri = y + 43 * s; // linea di base dei numeri grandi
+  let yParole = yNumeri + 34 * s; // linea di base delle parole sotto i numeri
 
-function gruppiDellaVista() {
-  let totale = numero("total number of dead and missing");
-  let morti = min(numero("number of dead"), totale); // in 3 righe i dispersi sono negativi
-  let dispersi = totale - morti;
-
-  if (vista == "dead") {
-    return [
-      { n: morti, nome: "confirmed dead · body recovered", colore: rosso, vuoto: false },
-      { n: dispersi, nome: "assumed to be dead", colore: grigio, vuoto: true },
-    ];
-  }
-
-  if (vista == "children") {
-    let bambini = min(numero("number of children"), totale);
-    return [
-      { n: bambini, nome: "children", colore: verde, vuoto: false },
-      { n: totale - bambini, nome: "not recorded as children", colore: ombra, vuoto: false },
-    ];
-  }
-
-  // a volte donne + uomini superano il totale
-  let donne = min(numero("number of females"), totale);
-  let uomini = min(numero("number of males"), totale - donne);
-  return [
-    { n: donne, nome: "females", colore: viola, vuoto: false },
-    { n: uomini, nome: "males", colore: salvia, vuoto: false },
-    { n: totale - donne - uomini, nome: "sex not recorded", colore: ombra, vuoto: false },
+  // i due numeri grandi con la parola sotto
+  let cifre = [
+    [conVirgole(inc.morti), "confirmed dead"],
+    [conVirgole(inc.dispersi), "assumed to be dead"],
   ];
-}
-
-function disegnaPallini(s, yLegenda, yCampi) {
-  let gruppi = gruppiDellaVista();
-  let passo = 14 * s;
-  let spazio = 68 * s;
-  let alto = yLegenda + 30 * s;
-  let basso = yCampi - 34 * s;
-  let righeMax = max(1, floor((basso - alto - 82 * s) / passo));
-
-  // stesse colonne per tutti i gruppi, così le altezze si confrontano
-  let nMax = 0;
-  for (let i = 0; i < gruppi.length; i++) {
-    nMax = max(nMax, gruppi[i].n);
+  let xc = x;
+  for (let i = 0; i < cifre.length; i++) {
+    fill(bianco);
+    textSize(testoHeader * s);
+    text(cifre[i][0], xc, yNumeri);
+    let w = textWidth(cifre[i][0]);
+    fill(soft);
+    textSize(testoPrincipale * s);
+    text(cifre[i][1], xc, yParole);
+    w = max(w, textWidth(cifre[i][1]));
+    xc += w + 28 * s;
   }
-  let colonne = max(1, ceil(sqrt(nMax)), ceil(nMax / righeMax));
-  let righe = ceil(nMax / colonne);
+  // prima linea allineata a quella sotto le schede
+  y = yPagina(y_schede);
 
-  textSize(20 * s);
-  let larghezzaTotale = 0;
-  for (let i = 0; i < gruppi.length; i++) {
-    let larghezzaGriglia = min(gruppi[i].n, colonne) * passo;
-    gruppi[i].larghezza = max(larghezzaGriglia, 19 * s + textWidth(gruppi[i].nome));
-    larghezzaTotale += gruppi[i].larghezza;
-    if (i > 0) {
-      larghezzaTotale += spazio;
+  // legenda
+  fill(filetto);
+  rect(x, y, larghezza, 1);
+  y += 16 * s;
+  let lista = gruppi();
+  textSize(testoSecondario * s);
+  for (let i = 0; i < lista.length; i++) {
+    let yRiga = y + 6 * s + i * 27 * s; // centro della riga
+    fill(lista[i].colore);
+    circle(x + 7 * s, yRiga, 14 * s);
+    fill(bianco);
+    textAlign(LEFT, CENTER);
+    text(lista[i].legenda, x + 24 * s, yRiga);
+    if (vista > 0) {
+      // in Age e Sex scrivo anche quanti sono
+      let xNumero = x + 24 * s + textWidth(lista[i].legenda) + 8 * s;
+      text(conVirgole(lista[i].n), xNumero, yRiga);
     }
   }
+  textAlign(LEFT, BASELINE);
+  y += lista.length * 27 * s;
+  fill(soft);
+  text("One dot is one person", x, y + 11 * s);
+  y += 21 * s + 16 * s;
 
-  let altezzaBlocco = 82 * s + righe * passo;
-  let y = max(alto, alto + (basso - alto - altezzaBlocco) / 2);
-  let x = (width - larghezzaTotale) / 2;
-  for (let i = 0; i < gruppi.length; i++) {
-    disegnaGruppo(gruppi[i], x, y, colonne, s);
-    x += gruppi[i].larghezza + spazio;
-  }
-}
-
-function disegnaGruppo(gruppo, x, y, colonne, s) {
-  let d = 10.8 * s;
-  let passo = 14 * s;
-
-  noStroke();
-  fill(bianco);
-  textSize(40 * s);
-  text(conVirgole(gruppo.n), x, y);
-
-  disegnaPallino(gruppo, x + d / 2, y + 63 * s, s);
-  noStroke();
-  if (gruppo.n > 0) {
+  // informazioni sull'incidente
+  fill(filetto);
+  rect(x, y, larghezza, 1);
+  y += 16 * s;
+  let righe = [
+    ["Cause of death", oppure(inc.causa, "Not recorded")],
+    ["Country of origin", oppure(conSpazi(inc.origine), "Not recorded")],
+  ];
+  for (let r = 0; r < righe.length; r++) {
+    fill(soft);
+    textSize(testoSecondario * s);
+    textAlign(LEFT, BASELINE);
+    text(righe[r][0], x, y + 11 * s); // titolo della riga
     fill(bianco);
-  } else {
-    fill(grigio);
-  }
-  textSize(20 * s);
-  text(gruppo.nome, x + 19 * s, y + 50 * s);
-
-  for (let i = 0; i < gruppo.n; i++) {
-    let colonna = i % colonne;
-    let rigaGriglia = floor(i / colonne);
-    disegnaPallino(gruppo, x + d / 2 + colonna * passo, y + 82 * s + d / 2 + rigaGriglia * passo, s);
+    textAlign(LEFT, TOP);
+    //quante righe occupa il testo, al massimo 3
+    let righeTesto = min(ceil(textWidth(righe[r][1]) / (larghezza * 0.9)), 3);
+    textLeading(21 * s); //distanza tra una riga e l'altra
+    text(righe[r][1], x, y + 21 * s, larghezza, righeTesto * 21 * s);
+    y += 21 * s + righeTesto * 21 * s + 14 * s;
   }
 }
 
-// assumed to be dead: solo contorno
-function disegnaPallino(gruppo, x, y, s) {
-  if (gruppo.vuoto) {
-    noFill();
-    stroke(gruppo.colore);
-    strokeWeight(1.2 * s);
-    circle(x, y, 9.6 * s);
-  } else {
-    noStroke();
-    fill(gruppo.colore);
-    circle(x, y, 10.8 * s);
+// testi
+
+// "a,b,c" -> "a, b, c"
+function conSpazi(testo) {
+  let pezzi = testo.split(",");
+  let risultato = pezzi[0];
+  for (let i = 1; i < pezzi.length; i++) {
+    if (pezzi[i] != "") {
+      risultato += ", " + pezzi[i];
+    }
   }
+  return risultato;
 }
 
 // 1022 -> "1,022"
@@ -377,121 +616,4 @@ function conVirgole(n) {
     resto = "0" + resto;
   }
   return migliaia + "," + resto;
-}
-
-function disegnaFonte(s, m, k, yCampi) {
-  let x = m + 1006 * k;
-  let larghezza = 340 * k;
-  let interlinea = max(21.7 * s, 17);
-  let righeMax = floor((height - yCampi - 43 * s) / interlinea) - 1; // una riga resta libera per i link
-
-  noStroke();
-  fill(grigio);
-  textSize(max(12 * s, 10));
-  text("INFORMATION SOURCE", x, yCampi);
-
-  fill(bianco);
-  textSize(max(15 * s, 12));
-  let nomi = nomiFonti();
-  let elencoRighe = ["Not recorded"];
-  if (nomi.length > 0) {
-    elencoRighe = righe(unisci(nomi, nomi.length), larghezza);
-    // se non ci stanno: "and N more"
-    for (let quanti = nomi.length - 1; quanti >= 1 && elencoRighe.length > righeMax; quanti--) {
-      let testo = unisci(nomi, quanti) + " and " + (nomi.length - quanti) + " more";
-      elencoRighe = righe(testo, larghezza);
-    }
-  }
-  let y = yCampi + 23 * s;
-  for (let i = 0; i < elencoRighe.length; i++) {
-    text(elencoRighe[i], x, y);
-    y += interlinea;
-  }
-}
-
-function nomiFonti() {
-  let pezzi = riga.getString("information source").split(",");
-  let nomi = [];
-  for (let i = 0; i < pezzi.length; i++) {
-    aggiungiSeNuovo(nomi, senzaSpaziExtra(pezzi[i]));
-  }
-  return nomi;
-}
-
-function aggiungiSeNuovo(elenco, valore) {
-  if (valore == "") {
-    return;
-  }
-  for (let i = 0; i < elenco.length; i++) {
-    if (elenco[i] == valore) {
-      return;
-    }
-  }
-  elenco.push(valore);
-}
-
-function senzaSpaziExtra(testo) {
-  let parole = testo.split(" ");
-  let risultato = "";
-  for (let i = 0; i < parole.length; i++) {
-    let pezzi = parole[i].split("\u00a0");
-    for (let j = 0; j < pezzi.length; j++) {
-      if (pezzi[j] != "") {
-        if (risultato != "") {
-          risultato = risultato + " ";
-        }
-        risultato = risultato + pezzi[j];
-      }
-    }
-  }
-  return risultato;
-}
-
-function unisci(nomi, quanti) {
-  let risultato = nomi[0];
-  for (let i = 1; i < quanti; i++) {
-    risultato = risultato + ", " + nomi[i];
-  }
-  return risultato;
-}
-
-// a capo parola per parola
-function righe(testo, larghezza) {
-  let parole = [];
-  let tutte = testo.split(" ");
-  for (let i = 0; i < tutte.length; i++) {
-    let pezzi = spezzaParola(tutte[i], larghezza);
-    for (let j = 0; j < pezzi.length; j++) {
-      parole.push(pezzi[j]);
-    }
-  }
-  let elenco = [];
-  let rigaAttuale = parole[0];
-  for (let i = 1; i < parole.length; i++) {
-    let prova = rigaAttuale + " " + parole[i];
-    if (textWidth(prova) <= larghezza) {
-      rigaAttuale = prova;
-    } else {
-      elenco.push(rigaAttuale);
-      rigaAttuale = parole[i];
-    }
-  }
-  elenco.push(rigaAttuale);
-  return elenco;
-}
-
-// parole più larghe del campo (es. un url)
-function spezzaParola(parola, larghezza) {
-  let lettere = parola.split("");
-  let pezzi = [];
-  let pezzo = "";
-  for (let i = 0; i < lettere.length; i++) {
-    if (pezzo != "" && textWidth(pezzo + lettere[i]) > larghezza) {
-      pezzi.push(pezzo);
-      pezzo = "";
-    }
-    pezzo = pezzo + lettere[i];
-  }
-  pezzi.push(pezzo);
-  return pezzi;
 }
