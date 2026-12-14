@@ -4,11 +4,11 @@ let cognomi = ["Biella", "Boioli", "Frasson", "Marini", "Moretti", "Sorarù"];
 
 let persone = []; // una per ogni bolla
 
-//misure pag
+
 let altezza_header = 57; 
 
 let raggioBolla = 85;
-let ampiezza = 6; // quanto si allontana ogni pallino dal suo posto
+let ampiezza = 4; // quanto si allontana al massimo ogni pallino dal suo posto
 let distanzaColonne = 410; // distanza calcolata al centro tra una bolla e l'altra
 let larghezzaGruppo = 1100; // dal bordo della prima bolla alla fine dei nomi della terza colonna
 
@@ -26,11 +26,9 @@ let righe = [
 ];
 let larghezzaTesto = 696; // tutte le righe vengono larghe così
 
-async function setup() {
+function setup() {
   createCanvas(windowWidth, windowHeight);
   angleMode(DEGREES);
-
-  await document.fonts.load('400 16px "Sora"');
 
   for (let i = 0; i < nomi.length; i++) {
     persone.push(creaPersona(nomi[i], cognomi[i]));
@@ -56,10 +54,10 @@ function windowResized() {
 function creaPersona(nome, cognome) {
   let persona = { nome: nome, cognome: cognome, pallini: [] };
   let tentativi = random(10, 200); // più tentativi = più pallini
-  let velocita = random(1, 3); // velocità massima dei pallini di questa bolla
+  let velocita = random(0.02, 0.06); // velocità massima dei pallini di questa bolla
 
   for (let i = 0; i < tentativi; i++) {
-    // punto a caso dentro la bolla direzione distanza dal centro
+    // punto a caso dentro la bolla: direzione e distanza dal centro
     let raggio = random(3, 10);
     let angolo = random(360);
     let distanza = random(raggioBolla - raggio - ampiezza - 4);
@@ -68,8 +66,10 @@ function creaPersona(nome, cognome) {
       raggio: raggio,
       x: cos(angolo) * distanza, // x e y partono dal centro della bolla
       y: sin(angolo) * distanza,
-      fase: random(360), // da che punto del giro parte
-      velocita: random(-velocita, velocita), // negativa = gira al contrario
+      spostamentoX: random(-1, 1), // dove si trova ora: -1 = tutto a sinistra, 1 = tutto a destra
+      spostamentoY: random(-1, 1), // -1 = tutto in alto, 1 = tutto in basso
+      velocitaX: random(-velocita, velocita), // quanto si sposta a ogni fotogramma (negativa = verso sinistra)
+      velocitaY: random(-velocita, velocita), // (negativa = verso l'alto)
     };
 
     // lo tengo solo se il posto è libero
@@ -83,8 +83,12 @@ function creaPersona(nome, cognome) {
 // controllo che il pallino nuovo sia abbastanza lontano da tutti quelli già messi
 function postoLibero(nuovo, pallini) {
   for (let p of pallini) {
-    // ampiezza * 2 => lo spazio che serve a tutti e due per muoversi senza toccarsi
-    if (dist(nuovo.x, nuovo.y, p.x, p.y) < nuovo.raggio + p.raggio + ampiezza * 2) {
+    let distanzaX = nuovo.x - p.x;
+    let distanzaY = nuovo.y - p.y;
+    let distanza = sqrt(distanzaX * distanzaX + distanzaY * distanzaY);
+
+    // ampiezza * 3 => lo spazio che serve a tutti e due per muoversi senza toccarsi
+    if (distanza < nuovo.raggio + p.raggio + ampiezza * 3) {
       return false;
     }
   }
@@ -94,8 +98,9 @@ function postoLibero(nuovo, pallini) {
 // titolo
 function disegnaTitolo() {
   let s = scala();
+  push(); 
   fill(255);
-  textAlign(CENTER, BASELINE);
+  textAlign(CENTER);
   textSize(testoTitolo * s);
   text("About us", width / 2, py(128));
 
@@ -106,9 +111,10 @@ function disegnaTitolo() {
     textSize(testoSecondario * s * correzione);
     text(righe[i], width / 2, py(128) + (38 + i * 22) * s);
   }
+  pop();
 }
 
-// la bolla con i pallini e, di fianco, nome e cognome
+// la bolla con i pallini e di fianco nome e cognome
 function disegnaPersona(persona, i) {
   let s = scala();
 
@@ -125,28 +131,49 @@ function disegnaPersona(persona, i) {
 
   fill("#0b1626"); // pallini blu scuro
   for (let p of persona.pallini) {
-    // ogni pallino fa un piccolo giro intorno al suo posto
-    let giro = frameCount * p.velocita + p.fase;
-    let xPallino = p.x + cos(giro) * ampiezza;
-    let yPallino = p.y + sin(giro) * ampiezza;
+    // a ogni fotogramma il pallino si sposta un pochino dal suo posto
+    muoviPallino(p);
+    let xPallino = p.x + p.spostamentoX * ampiezza;
+    let yPallino = p.y + p.spostamentoY * ampiezza;
     circle(x + xPallino * s, y + yPallino * s, p.raggio * 2 * s);
   }
 
   // nome e cognome partono 24 dopo il bordo della bolla
   let xNome = x + (raggioBolla + 24) * s;
   fill(255);
-  textAlign(LEFT, BASELINE);
   textSize(testoPrincipale * s);
   text(persona.nome, xNome, y - 8 * s);
   text(persona.cognome, xNome, y + 24 * s); // 32 più sotto, quindi il cognome sta su una seconda riga
 }
 
+//  ogni fotogramma il pallino si sposta un poco con la sua velocità
+function muoviPallino(p) {
+  p.spostamentoX = p.spostamentoX + p.velocitaX;
+  p.spostamentoY = p.spostamentoY + p.velocitaY;
+
+  if (p.spostamentoX > 1) {
+    p.spostamentoX = 1;
+    p.velocitaX = -p.velocitaX;
+  }
+  if (p.spostamentoX < -1) {
+    p.spostamentoX = -1;
+    p.velocitaX = -p.velocitaX;
+  }
+  if (p.spostamentoY > 1) {
+    p.spostamentoY = 1;
+    p.velocitaY = -p.velocitaY;
+  }
+  if (p.spostamentoY < -1) {
+    p.spostamentoY = -1;
+    p.velocitaY = -p.velocitaY;
+  }
+}
 
 function scalaY() {
   return (height - altezza_header) / (900 - altezza_header);
 }
 
-// lebolle non si defromano
+// le bolle non si deformano
 function scala() {
   return min(width / 1440, scalaY());
 }
