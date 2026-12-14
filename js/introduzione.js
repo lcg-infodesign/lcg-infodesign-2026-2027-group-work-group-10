@@ -4,33 +4,37 @@
 let data; // tabella del CSV: una riga = un incidente
 let bolle = []; // lista con un oggetto per ogni incidente
 
-// i quattro numeri grandi che crescono da soli.
-// id = l'id del numero in index.html, sezione = l'id della sua schermata,
-// obiettivo = il numero finale, dopo = cosa scrivo dopo il numero,
-// arrivo = il fotogramma in cui sono arrivata alla schermata (-1 = non ancora arrivata)
-let numeri = [
-  { id: "percentuale-mediterraneo", sezione: "sezione-percentuali", obiettivo: 41, dopo: "%", arrivo: -1 },
-  { id: "percentuale-annegati", sezione: "sezione-percentuali", obiettivo: 92, dopo: "%", arrivo: -1 },
-  { id: "morti-confermati", sezione: "sezione-vittime", obiettivo: 12924, dopo: "", arrivo: -1 },
-  { id: "morti-presunti", sezione: "sezione-vittime", obiettivo: 22768, dopo: "", arrivo: -1 },
-];
+// I QUATTRO NUMERI GRANDI CHE CRESCONO DA SOLI
+let obiettivi = [41, 92, 12924, 22768]; // fin dove sale il numero
+let simboli = ["%", "%", "", ""]; // cosa scrivo dopo il numero mentre sale
+let finali = ["41%", "92%", "12,924", "22,768"]; // come lo scrivo quando ha finito
+let schermate = [2, 2, 3, 3]; // in quale schermata sta 
+let colonne = [0.06, 0.56, 0.06, 0.56]; // a che punto della larghezza sta
+let arrivi = [-1, -1, -1, -1]; // in che fotogramma sono arrivata alla schermata (-1 = non ancora)
+let scritte = []; // 4 fotogtsmmi
 
-let durataConta = 72; // quanti fotogrammi dura il conteggio: a 60 al secondo, circa 1.2 secondi
+let durataConta = 72; // quanti fotogrammi dura il conteggio -->  a 60 al secondo
+let scorrimento = 0; // quante schermate ho scorso --> 0 = la prima, 4 = l'ultima
 
 
-// SET UP  - PREPARARAZIONE
+// SET UP  - PREPARAZIONE
 async function setup() {
   createCanvas(windowWidth, windowHeight);
-  pixelDensity(3); // più pixel nel canvas: le bolle restano nitide anche se faccio zoom
   angleMode(DEGREES); // gli angoli sono in gradi
+
+  // creo i quattro numeri nella pagina
+  for (let i = 0; i < obiettivi.length; i++) {
+    let scritta = createElement("p", "0");
+    scritte.push(scritta);
+  }
 
   data = await loadTable("assets/mediterraneo.csv", ",", "header");
 
   randomSeed(7); // così le posizioni "a caso" sono sempre le stesse
 
   for (let rowNumber = 0; rowNumber < data.getRowCount(); rowNumber++) {
-    let bolla = { //il for crea una bolla con posto a caso, collegata al CSV e quando comparirà 
-      x: random(1), // posizione tra 0 e 1 (poi la moltiplico per la larghezza della finestra)
+    let bolla = { //il for crea una bolla con posto a caso
+      x: random(1), // posizione tra 0 e 1 
       y: random(1),
       totale: data.getNum(rowNumber, "total number of dead and missing"), // morti + dispersi
       fase: random(360), // serve solo per farla ondeggiare
@@ -44,11 +48,13 @@ async function setup() {
 }
 
 function draw() {
-  clear(); // canvas trasparente: sotto si vede lo sfondo blu 
+  clear(); 
 
-  // 1,Calcola quanto ho scorso la pagina, 0 vuol dire che sei in cima, 1 che sei in fondo
-  let altezzaPagina = select("body").size().height;
-  let pagina = map(window.scrollY, 0, altezzaPagina - height, 0, 1);
+  // 1. Calcola quanto ho scorso la pagina
+  // window.scrollY = quanti pixel ho scorso -->un valore del browser
+
+  scorrimento = window.scrollY / height;
+  let pagina = map(scorrimento, 0, 4, 0, 1); 
   if (pagina < 0) {
     pagina = 0;
   }
@@ -62,7 +68,7 @@ function draw() {
 
   //BOLLE - ANIMAZIONE
   
-  // all'inizio della pagina le bolle sobo il 15%, alla fine tutte
+  // all'inizio della pagina le bolle sono il 15% alla fine tutte
   let quante = map(pagina, 0, 1, 0.15, 1);
 
   // dimensioni: sqrt --> così l'AREA della bolla è proporzionale alle vittime
@@ -73,7 +79,7 @@ function draw() {
   let rosso = map(pagina, 0, 1, 188, 24);
   let verde = map(pagina, 0, 1, 201, 41);
   let blu = map(pagina, 0, 1, 216, 74);
-  //Uso map per trasformare la posizione dello scroll nei vslori colore
+  //Uso map per trasformare la posizione dello scroll nei valori colore
   // Mentre scorro le bolle passano gradualmente dal colore piu chiaro al più scuro
 
   for (let i = 0; i < bolle.length; i++) {
@@ -105,26 +111,34 @@ function draw() {
 // ANIMAZIONE DEI NUMERI
 
 // COUNT-UP: i numeri crescono DA SOLI da 0 al loro valore quando arrivo alla loro schermata.
-// FRAMECOUNT (reference p5) = contatore fotogrammi il nimero sale da solo
+// FRAMECOUNT (reference p5) = contatore fotogrammi il numero sale da solo
+//https://p5js.org/reference/p5/frameCount/
+//https://inorganik.github.io/countUp.js/ esempi
+//https://github.com/inorganik/countUp.js codice
+function aggiornaNumeri() { // fa salire i numeri, la richiamo nel draw
+  for (let i = 0; i < obiettivi.length; i++) {
+    // obiettivi[i] = il numero di cui mi sto occupando in questo giro del for
 
-function aggiornaNumeri() { // richiamo funzione fa salire i numeri
-  for (let i = 0; i < numeri.length; i++) {
-    let n = numeri[i];
-// la funzione fa le seguenti cose:
-    
-// arrivo alla schermata: segno in che fotogramma sono arrivata (solo la prima volta)
-    if (sezioneArrivata(n.sezione) && n.arrivo == -1) {
-      n.arrivo = frameCount;
+    // metto il numero al suo posto
+    let altezzaNumero = min(150, width * 0.09) * 1.1;
+    scritte[i].position(width * colonne[i], height * (schermate[i] + 0.53) - altezzaNumero);
+
+    // quanto sono lontano dalla schermata del numero --> 0 = ci sono, 1 = una schermata di distanza
+    let distanza = scorrimento - schermate[i];
+
+    // arrivo alla schermata
+    if (distanza > -0.25 && distanza < 0.25 && arrivi[i] == -1) {
+      arrivi[i] = frameCount;
     }
-    // sono andata via dalla schermata: torno a -1, così se ci ritorno il conteggio riparte
-    if (!sezioneVisibile(n.sezione)) {
-      n.arrivo = -1;
+    // sono andata via dalla schermata --> torno a -1, così se ci ritorno il conteggio riparte
+    if (distanza < -1 || distanza > 1) {
+      arrivi[i] = -1;
     }
 
-    // quanto è andato avanti il numero a salire  0 = non partito, 1 = finito (72 forogrammi)
+    // quanto è andato avanti il numero a salire  0 = non partito, 1 = finito (72 fotogrammi)
     let quanto = 0;
-    if (n.arrivo != -1) {
-      quanto = (frameCount - n.arrivo) / durataConta;
+    if (arrivi[i] != -1) {
+      quanto = (frameCount - arrivi[i]) / durataConta;
       if (quanto > 1) {
         quanto = 1;
       }
@@ -132,37 +146,21 @@ function aggiornaNumeri() { // richiamo funzione fa salire i numeri
 
     // EASE OUT cubic ( curva "outCubic" di CountUp.js): veloce all'inizio, lento alla fine,
     // così le ultime cifre si leggono
+    //https://inorganik.github.io/countUp.js/
     let resto = 1 - quanto;
     quanto = 1 - resto * resto * resto; //per rendere il movimento dell'alzata del numero più smooth
 
     // ceil arrotonda per eccesso;
-    //  NFC (funzione di p5) scrive 12924 come "12,924"
-    // .html() cambia il testo dentro il paragrafo di index.html 
-    select("#" + n.id).html(nfc(ceil(n.obiettivo * quanto)) + n.dopo);
+    // .html() cambia il testo del numero
+    scritte[i].html(ceil(obiettivi[i] * quanto) + simboli[i]);
+    // quando ha finito di salire scrivo il numero finale, con la virgola
+    if (quanto == 1) {
+      scritte[i].html(finali[i]);
+    }
   }
 }
 
-// Mi dice dove sono, in questo momento, il bordo di sopra e il bordo di sotto di una schermata.
-function bordiSezione(id) {
-  let sezione = select("#" + id);
-  let sopra = sezione.position().y - window.scrollY; // position().y = dove sta nella pagina
-  let sotto = sopra + sezione.size().height;
-  return { sopra: sopra, sotto: sotto };
-}
 
-// vero se la sezione riempie quasi tutta la finestra
-function sezioneArrivata(id) { //Risponde vero se la schermata riempie quasi tutta la finestr
-  let s = bordiSezione(id);
-  return s.sopra < height * 0.25 && s.sotto > height * 0.75;
-}
-
-// vero se almeno un pezzo della sezione si vede nella finestra
-function sezioneVisibile(id) { //Risponde vero se anche solo un pezzetto della schermata è nella finestra
-  let s = bordiSezione(id); 
-  return s.sotto > 0 && s.sopra < height;
-}
-
-// se la finestra cambia grandezza, anche il canvas si adatta
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
 }
