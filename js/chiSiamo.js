@@ -147,7 +147,7 @@ function disegnaPersona(persona, i) {
 }
 
 //  ogni fotogramma il pallino si sposta un poco con la sua velocità
-function muoviPallino(p) {
+function muoviPallino(p) { //sposta un pallino alla volta
   p.spostamentoX = p.spostamentoX + p.velocitaX;
   p.spostamentoY = p.spostamentoY + p.velocitaY;
 
