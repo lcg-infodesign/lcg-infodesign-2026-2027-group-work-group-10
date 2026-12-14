@@ -362,3 +362,156 @@ nav {
 .incidente {
   background: #13335d;
 }
+
+/* breadcrumb di About us e Sources and method */
+.breadcrumb {
+  position: fixed;
+  top: 70px;
+  left: 2.78vw;
+  z-index: 1; /* sopra al canvas, così il link si può cliccare */
+  font-size: 14px;
+  line-height: 18px;
+  color: #ffffff;
+}
+
+.breadcrumb a {
+  color: #ffffff;
+  font-weight: 400;
+  border-bottom: 1px solid #ffffff; /* sottolineatura */
+}
+
+.breadcrumb a:hover {
+  border-bottom-width: 2px;
+}
+
+/* il titolo di Sources and method sta sotto il breadcrumb */
+.fonti h1 {
+  margin-top: 64px;
+}
+
+
+/* lo sfondo resta fermo: scorrendo non diventa più scuro */
+.fonti {
+  background-attachment: fixed;
+}
+
+/* in Sources and method la pagina scorre: il breadcrumb scorre con lei, così non copre i testi */
+.fonti .breadcrumb {
+  position: absolute;
+}
+
+.fonti h1 {
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+/* indice a sinistra (3 parti) e testi a destra (8 parti) */
+.fonti-pagina {
+  display: grid;
+  grid-template-columns: 3fr 8fr;
+  gap: 24px;
+  margin: 0 2.78vw;
+  padding-bottom: 120px;
+}
+
+/* l'indice resta fermo mentre i testi scorrono */
+.indice {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  padding-top: 8px;
+}
+
+.indice a {
+  display: block;
+  padding: 8px 0 8px 12px;
+  font-size: 14px;
+  line-height: 18px;
+  color: #bcc9d8;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.indice a:hover {
+  color: #ffffff;
+  border-left-color: #ffffff;
+}
+
+/* quando clicco una voce dell'indice il titolo non finisce attaccato al bordo */
+.fonti section {
+  max-width: 760px;
+  padding-bottom: 64px;
+  scroll-margin-top: 24px;
+}
+
+.fonti h2 {
+  margin: 0 0 20px;
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.fonti h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.fonti p,
+.fonti li {
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.due-colonne {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+/* stessi colori dei pallini dei livelli */
+.pallino {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 50%;
+}
+
+.rosso {
+  background: #de4c55;
+}
+
+.grigio-pallino {
+  background: rgba(255, 255, 255, 0.39);
+}
+
+/* glossario: nome del campo a sinistra, spiegazione a destra */
+.fonti dl div {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.fonti dt {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fonti dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.link-dati {
+  display: inline-block;
+  margin: 8px 16px 0 0;
+  padding: 12px 24px;
+  border: 1px solid #e9eef5;
+  font-size: 14px;
+}
