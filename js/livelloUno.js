@@ -1,7 +1,7 @@
 let data; // tabella csv
-let chiaro = "#ffffff"; // prima #bcc9d8: bianco per il contrasto (WCAG AA)
-let bluScuro = "#0b1626"; // prima #18294a: più scuro, così le bolle si staccano di più dallo sfondo
-let bianco = "#ffffff"; // prima #e9eef5: bianco pieno per il contrasto (WCAG AA)
+let chiaro = "#ffffff";
+let bluScuro = "#0b1626";
+let bianco = "#ffffff";
 let scuro = "#0b1626";
 let grigioScuro = "#4a5a70";
 let maxVittime = 0; //per la legenda vittime dell'incidente + grande
@@ -13,6 +13,17 @@ let annoSopra = -1; //colonna dell'anno sotto il mouse
 let rottaSopra = -1; //rotta sotto il mouse
 let vittimeCella = []; //vittime di ogni casella (rotta + anno) 39 caselle
 let incidentiCella = []; //quanti incidenti in ogni casella
+
+// variabili per le dimensioni del testo
+let testoHeader = 56; // numero grande degli incidenti
+let testoPrincipale = 22; // titolo, "incidents", vittime totali, vittime nella finestrella
+let testoSecondario = 14; // anni, rotte, totali, legenda, scritte piccole della finestrella
+let testoTitolo = 36; // solo il titolo "Mediterranean Sea"
+
+// ---------- bolle ----------
+let scalaBolle = 1.1; // ingrandisce tutte le bolle nella stessa proporzione
+let ampiezzaBolle = 1.2; // di quanti pixel al massimo una bolla si sposta a destra e a sinistra
+let spazioSottoBolle = 30; // spazio tra il fondo di una striscia e la base del suo mucchio (più piccolo = bolle più in basso)
 
 async function setup() {
   createCanvas(windowWidth, windowHeight);
@@ -53,13 +64,17 @@ async function setup() {
       colonna: colonna,
       vittime: vittime,
       r: r,
+      // animazione: ogni bolla parte da un punto a caso e ha una sua velocità a caso,
+      // così non si muovono tutte insieme
+      spostamento: random(-1, 1), // dove si trova ora: -1 = tutta a sinistra, 1 = tutta a destra
+      velocita: random(-0.03, 0.03), // quanto si sposta a ogni fotogramma (negativa = verso sinistra)
     };
 
     if (vittime > maxVittime) {
       maxVittime = vittime;
     }
 
-    // sommo le vittime di questo incidente al totale e al totale della sua rotta
+    //sommo le vittime di questo incidente al totale e al totale della sua rotta
     totaleVittime = totaleVittime + vittime;
     totaliRotta[rotta] = totaliRotta[rotta] + vittime;
 
@@ -76,14 +91,14 @@ function draw() {
   clear();
   textFont("Sora");
 
-  // l'header è alto 57 px e non cambia, quindi in altezza si adatta solo lo spazio sotto l'header (vedi la funzione py in fondo)
+  //l'header è alto 57 px e non cambia, quindi in altezza si adatta solo lo spazio sotto l'header (vedi la funzione py in fondo)
   let s = min(width / 1440, (height - 57) / (900 - 57));
   let m = width * 0.0278;
   let larghezzaAnno = (width - 2 * m) / 13; //larghezza meno 2 margini, diviso in 13 parti uguali, cioè le colonne degli anni
-  let yAnni = py(319.2); // linea di base degli anni
-  let yLinea = py(329.6); // linea orizzontale sotto gli anni
-  let yInizioGrafico = py(340); // inizio del grafico
-  let yFineGrafico = py(836); // fine del grafico
+  let yAnni = py(222); // linea di base degli anni: 64 sotto il blocco dei numeri, così si capisce che è un gruppo separato
+  let yLinea = py(232); // linea orizzontale sotto gli anni
+  let yInizioGrafico = py(242); // inizio del grafico
+  let yFineGrafico = py(832); // fine del grafico 
   let altezzaFascia = (yFineGrafico - yInizioGrafico) / 3; // è quanto è alta una striscia, tutto il grafico / 3.
 
   // la prima volta che draw parte, sistemo le bolle; dalle volte dopo non lo rifaccio
@@ -108,9 +123,9 @@ function draw() {
 
   //riga degli anni
   noStroke();
-  fill(chiaro);
+  fill(255, 255, 255, 191); // bianco trasparente
   textAlign(CENTER, BASELINE); // dalla linea di base
-  textSize(16 * s);
+  textSize(testoSecondario * s);
   textStyle(NORMAL);
   for (let i = 0; i < 13; i++) {
     // quando i è 0 viene 2014, quando i è 1 viene 2015..
@@ -119,11 +134,11 @@ function draw() {
     // e poi di mezza colonna (larghezzaAnno / 2). Così arrivo al centro della colonna. e poi textAlign(CENTER, ...) così si centra su quella x.
     text(2014 + i, x, yAnni); //la riga degli anni poggia su yAnni
   }
-  // linea orizzontale sotto gli anni: bianca al 75%, spessa 1.5
+  // linea orizzontale sotto gli anni
   stroke(255, 255, 255, 191);
   strokeWeight(1.5);
   line(0, yLinea, width, yLinea);
-  strokeWeight(1); // le linee verticali tornano spesse 1
+  strokeWeight(1); 
 
   stroke(233, 238, 245, 45);
   for (let i = 0; i < 14; i++) {
@@ -143,13 +158,25 @@ function draw() {
       fill(bluScuro);
     }
 
-    // X: la x è già calcolata in pixel in disponiBolle
-    let x = b.x;
+    // animazione: a ogni fotogramma la bolla si sposta un po'
+    b.spostamento = b.spostamento + b.velocita;
+    // quando arriva al bordo (1 o -1) torna indietro, come una pallina che rimbalza
+    if (b.spostamento > 1) {
+      b.spostamento = 1;
+      b.velocita = -b.velocita;
+    }
+    if (b.spostamento < -1) {
+      b.spostamento = -1;
+      b.velocita = -b.velocita;
+    }
+
+    // X: la x calcolata in disponiBolle + il piccolo spostamento dell'animazione
+    let x = b.x + b.spostamento * ampiezzaBolle * s;
 
     // Y: la bolla va sul fondo della fascia della sua rotta; parte dall'inizio del grafico e scende di (b.rotta + 1) fasce:
     // rotta 0 --> 1 fascia, rotta 1 --> 2 fasce, rotta 2 --> 3 fasce
-    // risale di 35 per lo spazio sotto; e poi sale di b.y (negativa = sopra il fondo), calcolata in disponiBolle
-    let y = yInizioGrafico + (b.rotta + 1) * altezzaFascia - 35 * s + b.y;
+    // risale di spazioSottoBolle per lo spazio sotto; e poi sale di b.y (negativa = sopra il fondo), calcolata in disponiBolle
+    let y = yInizioGrafico + (b.rotta + 1) * altezzaFascia - spazioSottoBolle * s + b.y;
 
     // diametro: raggio in pixel (b.raggio, calcolato in disponiBolle) per 2
     let diametro = b.raggio * 2;
@@ -162,36 +189,41 @@ function draw() {
   // così la distanza tra numero e parola è uguale su tutti i computer (con TOP dipende da come il browser misura il font)
   textAlign(LEFT, BASELINE);
 
-  // quanti incidenti (una bolla = un incidente)
+  // il blocco in alto ha tre parti, ognuna su due righe:
+  // a sinistra il titolo, al centro gli incidenti, a destra le vittime.
+  // la seconda riga di tutte e tre poggia sulla stessa linea di base (yNumeri)
+  let yNumeri = py(168);
   fill(bianco);
-  textSize(92 * s);
   textStyle(NORMAL);
-  text(conVirgola(bolle.length), m, py(170));
-  textSize(22 * s);
-  text("incidents", m, py(212));
 
-  // quante vittime in tutto, allineato sul margine destro
-  textAlign(RIGHT, BASELINE);
-  textSize(92 * s);
-  textStyle(NORMAL);
-  text(conVirgola(totaleVittime), width - m, py(170));
-  textSize(22 * s);
-  text("victims", width - m, py(212));
+  //titolo a sx 
+  textAlign(LEFT, BASELINE);
+  textSize(testoTitolo * s);
+  text("Mediterranean", m, yNumeri - 40 * s);
+  text("Sea", m, yNumeri);
 
-  // titolo al centro della pagina
+  // al centro numero incidenti
   textAlign(CENTER, BASELINE);
-  textSize(31.8 * s);
-  textStyle(NORMAL);
-  text("Mediterranean Sea", width / 2, py(261.2));
+  textSize(testoHeader * s);
+  text(conVirgola(bolle.length), width / 2, yNumeri - 32 * s);
+  textSize(testoPrincipale * s);
+  text("incidents", width / 2, yNumeri);
 
-  // nome e totale di ogni rotta, in alto a sinistra della sua fascia
+  //a dx numero vittime 
+  textAlign(RIGHT, BASELINE);
+  textSize(testoTitolo * s);
+  text(conVirgola(totaleVittime), width - m, yNumeri - 32 * s);
+  textSize(testoPrincipale * s);
+  text("victims", width - m, yNumeri);
+
+  // nome e totale di ogni rotta
   let nomiRotte = [
     "WESTERN MEDITERRANEAN",
     "CENTRAL MEDITERRANEAN",
     "EASTERN MEDITERRANEAN",
   ];
   textAlign(LEFT, TOP);
-  textSize(15 * s);
+  textSize(testoSecondario * s);
   textStyle(NORMAL);
 
   // la x dei totali è uguale per tutte le rotte, partono dal nome più lungo, + 10 di spazio
@@ -211,53 +243,52 @@ function draw() {
   }
 
   // ---------- legenda ----------
-  let yRigaLegenda = py(871); //scritte e cerchi stanno sulla stessa y
-  textSize(12 * s);
+  let yRigaLegenda = py(868); //scritte e cerchi stanno sulla stessa y (a metà tra la fine del grafico e il fondo)
+  textSize(testoSecondario * s);
   textStyle(NORMAL);
 
   fill(bluScuro);
-  circle(m + 6 * s, yRigaLegenda, 11 * s);
+  circle(m + 7 * s, yRigaLegenda, 14 * s);
   fill(bianco);
   textAlign(LEFT, CENTER);
   text(
     "Each circle is one incident, sized by its victims",
-    m + 19 * s,
+    m + 24 * s,
     yRigaLegenda,
   );
 
-  // a destra: il cerchio più piccolo (1 vittima) e il più grande
-  let rPiccolo = ((sqrt(1) * 0.85 + 2) / 2) * s;
-  let rGrande = ((sqrt(maxVittime) * 0.85 + 2) / 2) * s;
+  let rPiccolo = ((sqrt(1) * 0.85 + 2) / 2) * scalaBolle * s;
+  let rGrande = ((sqrt(maxVittime) * 0.85 + 2) / 2) * scalaBolle * s;
   let etichettaGrande = conVirgola(maxVittime) + " victims";
 
   textAlign(RIGHT, CENTER);
   fill(bianco);
   text(etichettaGrande, width - m, yRigaLegenda);
-  let xGrande = width - m - textWidth(etichettaGrande) - 10 * s - rGrande;
+  let xGrande = width - m - textWidth(etichettaGrande) - 14 * s - rGrande;
   fill(bluScuro);
   circle(xGrande, yRigaLegenda, rGrande * 2);
-  let xUno = xGrande - rGrande - 14 * s;
+  let xUno = xGrande - rGrande - 18 * s;
   fill(bianco);
   text("1", xUno, yRigaLegenda);
   fill(bluScuro);
-  circle(xUno - textWidth("1") - 8 * s - rPiccolo, yRigaLegenda, rPiccolo * 2);
+  circle(xUno - textWidth("1") - 12 * s - rPiccolo, yRigaLegenda, rPiccolo * 2);
 
   // ---------- hover ----------
   // la mostro solo se il mouse è su una casella che ha almeno un incidente
   if (annoSopra >= 0 && incidentiCella[rottaSopra * 13 + annoSopra] > 0) {
     let cella = rottaSopra * 13 + annoSopra;
-    // larghezza del riquadro: quanto è lunga la scritta più lunga (la rotta o le vittime) + 16 di margine a sinistra e 16 a destra
-    textSize(13 * s);
+    // x la larghezza del riquadro quanto è lunga la scritta più lunga (la rotta o le vittime) + 16 di margine a sinistra e 16 a destra
+    textSize(testoSecondario * s);
     textStyle(BOLD);
     let lunghezzaRotta = textWidth(nomiRotte[rottaSopra]);
-    textSize(23 * s);
+    textSize(testoPrincipale * s);
     textStyle(NORMAL);
     let lunghezzaVittime = textWidth(
       conVirgola(vittimeCella[cella]) + " victims",
     );
     let larghezzaF = max(lunghezzaRotta, lunghezzaVittime) + 32 * s;
-    // altezza: stesso spazio vuoto sopra la prima scritta e sotto l'ultima
-    let altezzaF = 111 * s;
+    // x l'altezza stesso spazio vuoto sopra la prima scritta e sotto l'ultima
+    let altezzaF = 116 * s;
 
     // la finestra segue il mouse
     let xF = mouseX + 15 * s;
@@ -280,24 +311,24 @@ function draw() {
     let xT = xF + 16 * s;
     textAlign(LEFT, TOP);
 
-    textStyle(NORMAL); // niente grassetto dentro il riquadro
-
-    fill(grigioScuro); // anno
-    textSize(11 * s);
-    text(2014 + annoSopra, xT, yF + 13 * s);
-
-    fill(scuro); // nome della rotta
-    textSize(13 * s);
-    textStyle(BOLD); // solo la rotta in grassetto
-    text(nomiRotte[rottaSopra], xT, yF + 30 * s);
     textStyle(NORMAL);
 
-    textSize(23 * s); // vittime della casella
-    text(conVirgola(vittimeCella[cella]) + " victims", xT, yF + 50 * s);
+    fill(grigioScuro); // anno
+    textSize(testoSecondario * s);
+    text(2014 + annoSopra, xT, yF + 14 * s);
+
+    fill(scuro); // nome della rotta
+    textSize(testoSecondario * s);
+    textStyle(BOLD); // solo la rotta in grassetto
+    text(nomiRotte[rottaSopra], xT, yF + 34 * s);
+    textStyle(NORMAL);
+
+    textSize(testoPrincipale * s); // vittime della casella
+    text(conVirgola(vittimeCella[cella]) + " victims", xT, yF + 56 * s);
 
     fill(grigioScuro); // incidenti della casella
-    textSize(11 * s);
-    text(incidentiCella[cella] + " incidents", xT, yF + 86 * s);
+    textSize(testoSecondario * s);
+    text(incidentiCella[cella] + " incidents", xT, yF + 88 * s);
   }
 }
 
@@ -314,18 +345,18 @@ function disponiBolle(s, m, larghezzaAnno) {
     pesi.push(0);
   }
 
-  // per ogni bolla: calcolo il raggio in pixel e aggiungo il suo spazio al peso della sua casella
+  // per ogni bolla calcolo il raggio in pixel e aggiungo il suo spazio al peso della sua casella
   for (let i = 0; i < bolle.length; i++) {
     let b = bolle[i];
 
     // salva dentro la bolla il raggio in pixel
-    b.raggio = b.r * s;
+    b.raggio = b.r * scalaBolle * s;
 
-    // numero della casella: ogni rotta salta 13 caselle (gli anni della rotta prima)
+    // numero della casella ogni rotta salta 13 caselle (gli anni della rotta prima)
     // es. Central 2016 → 1 * 13 + 2 = 15
     let cella = b.rotta * 13 + b.colonna;
 
-    // spazio occupato dalla bolla: (raggio + spazio) al quadrato, perché l'area dipende dal raggio al quadrato
+    // spazio occupato dalla bolla (raggio + spazio) al quadrato, perché l'area dipende dal raggio al quadrato
     let raggioConSpazio = b.raggio + spazio;
     pesi[cella] = pesi[cella] + raggioConSpazio * raggioConSpazio;
   }
@@ -346,7 +377,7 @@ function disponiBolle(s, m, larghezzaAnno) {
     //numero della casella della bolla
     let cella = b.rotta * 13 + b.colonna;
 
-    //la bolla può stare solo dentro il suo anno, con mezzo spazio dai bordi, così nn tocca le bolle dell'anno vicin0
+    //la bolla può stare solo dentro il suo anno, con mezzo spazio dai bordi, così nn tocca le bolle dell'anno vicino
     let xSinistra = m + b.colonna * larghezzaAnno + b.raggio + spazio / 2;
     let xDestra = m + (b.colonna + 1) * larghezzaAnno - b.raggio - spazio / 2;
 
@@ -364,7 +395,7 @@ function disponiBolle(s, m, larghezzaAnno) {
         let dx = x - v.x; // distanza orizzontale tra i due centri
         let minima = v.raggio + b.raggio + spazio; // i centri devono stare almeno a questa distanza
         if (dx * dx < minima * minima) {
-          // Pitagora: il lato lungo è minima, quello in basso è dx, quello verticale è quanto sta più in alto
+          // uso Pitagora il lato lungo è minima, quello in basso è dx, quello verticale è quanto sta più in alto
           let ySopra = v.y - sqrt(minima * minima - dx * dx);
           // se ci sono più vicine sotto, si ferma su quella più alta (y più piccola = più in alto)
           if (ySopra < y) {
@@ -440,8 +471,7 @@ function mousePressed() {
   }
 }
 
-// da una y pensata per la finestra 1440 x 900 alla y della finestra vera:
-// i primi 57 px sono l'header, che non cambia; si adatta solo lo spazio sotto
+// x decidere a che altezza mettere le cose quando la finestra non è alta 900
 function py(y) {
   return 57 + ((y - 57) * (height - 57)) / (900 - 57);
 }

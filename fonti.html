@@ -6,123 +6,122 @@
 
     <title>The Unfinished Journey</title>
 
-    <link rel="stylesheet" href="https://use.typekit.net/vij3lvd.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@100..800&display=swap" />
     <link rel="stylesheet" type="text/css" href="css/style.css" />
-    <!-- rimuovo lo script delle libraries perché tanto questa pagina non sarà
-    collegata a nessun .js -->
+    <script src="libraries/p5.min.js"></script>
   </head>
 
   <body class="fonti">
     <header>
-      <a id="logo" href="livello-1.html">title</a>
+      <a id="logo" href="index.html">The Unfinished Journey</a>
       <nav>
-        <a href="fonti.html">sources and methods</a>
-        <a href="chi-siamo.html">about us</a>
+        <a href="fonti.html">Sources and method</a>
+        <a href="chi-siamo.html">About us</a>
       </nav>
     </header>
-    <main>
-      <h1>Sources and method</h1>
-      <p class="sottotitolo">Where the numbers come from</p>
+    <!-- torna alla pagina di prima -->
+    <div class="breadcrumb">
+      <a href="livello-1.html" onclick="if (history.length > 1) { history.back(); return false; }">← Back</a>
+    </div>
+    <h1>Sources and method</h1>
 
-      <div class="colonne">
-        <div class="colonna">
-          <p class="etichetta">Source</p>
-          <p>
-            All the data come from the
-            <a
-              class="sottolineato"
-              href="https://missingmigrants.iom.int/"
-              target="_blank"
-              >Missing Migrants Project</a
-            >
-            of the International Organization for Migration (IOM), which records
-            people who died or went missing while migrating.
-          </p>
-          <p class="grigio">
-            CSV downloaded on the 16th November 2026 - data up to 9th November
-            2026
-          </p>
-        </div>
-        <div class="colonna">
-          <p class="etichetta">What we keep</p>
-          <p>
-            Only incidents on the three Mediterranean routes, western, central
-            and eastern, from January 2014.
-          </p>
-          <p>
-            That is <strong>3,159 incidents</strong> and
-            <strong>35,692 people</strong>.
-          </p>
-        </div>
-        <div class="colonna">
-          <p class="etichetta">What we count</p>
-          <p>
-            <strong
-              >Victims are the confirmed dead plus those assumed to be
-              dead.</strong
-            >
-          </p>
-          <p>
-            <strong
-              >Confirmed dead are people whose body was recovered. Assumed to be
-              dead is the minimum number of people never found: the real number
-              is higher.</strong
-            >
-          </p>
-        </div>
-        <div class="colonna">
-          <p class="etichetta">Limits</p>
-          <p>
-            Shipwrecks nobody witnessed are not counted. Age and sex are often
-            not recorded. 2026 is a partial year.
-          </p>
-          <p class="grigio">
-            Some incidents are split or grouped by the IOM itself; we keep them
-            as they are.
-          </p>
-        </div>
+    <!-- a sinistra l'indice delle sezioni, a destra i testi -->
+    <div class="fonti-pagina">
+      <aside class="indice">
+        <a id="voce-source" href="#source">The source</a>
+        <a id="voce-counted" href="#counted">What IOM counts</a>
+        <a id="voce-dead" href="#dead">Confirmed and assumed dead</a>
+        <a id="voce-gaps" href="#gaps">What the data do not say</a>
+        <a id="voce-choices" href="#choices">Our choices</a>
+        <a id="voce-glossary" href="#glossary">Fields we use</a>
+        <a id="voce-data" href="#data">Get the data</a>
+      </aside>
+
+      <div class="fonti-testi">
+        <section id="source">
+          <h2>The source</h2>
+          <p><b>Who.</b> The International Organization for Migration (IOM), the UN agency for migration.</p>
+          <p><b>Why.</b> IOM started the Missing Migrants Project after the Lampedusa shipwrecks of October 2013, to record migrants who die or go missing on their journey.</p>
+          <p><b>How.</b> IOM collects reports from official records (coast guards, medical examiners), media, NGOs and interviews with migrants.</p>
+          <p><b>When.</b> We downloaded the dataset on 16 November 2026. It covers 19 January 2014 to 9 November 2026, so 2026 is not complete.</p>
+        </section>
+
+        <section id="counted">
+          <h2>What IOM counts</h2>
+          <div class="due-colonne">
+            <div>
+              <h3>Counted</h3>
+              <p>People who died at the external borders of states, or while migrating towards an international destination, whatever their legal status.</p>
+            </div>
+            <div>
+              <h3>Not counted</h3>
+              <p>Deaths in detention, after deportation, in refugee camps, and deaths of people displaced inside their own country.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="dead">
+          <h2>Confirmed dead and assumed to be dead</h2>
+          <div class="due-colonne">
+            <div>
+              <h3><span class="pallino rosso"></span>12,924 confirmed dead</h3>
+              <p>Field “number of dead”: people whose bodies were recovered.</p>
+            </div>
+            <div>
+              <h3><span class="pallino grigio-pallino"></span>22,768 assumed to be dead</h3>
+              <p>Field “minimum estimated number of missing”: people reported on board whose bodies were never found. IOM counts them as people reported on board, minus bodies recovered, minus survivors.</p>
+            </div>
+          </div>
+          <p class="grigio">IOM calls all its figures a minimum estimate: the real numbers are higher.</p>
+        </section>
+
+        <section id="gaps">
+          <h2>What the data do not say</h2>
+          <ul>
+            <li>For 69% of the victims, “number of children” was not recorded.</li>
+            <li>For 53% of the victims, neither “number of females” nor “number of males” was recorded.</li>
+            <li>In 1,960 of 3,159 records, “country of origin” is Unknown.</li>
+            <li>Locations are often approximate, and deaths at sea are missed when nobody reports them.</li>
+          </ul>
+          <p>On the site, these people are shown as “not recorded”.</p>
+        </section>
+
+        <section id="choices">
+          <h2>Our choices</h2>
+          <ul>
+            <li>We kept only rows where “region of incident” is Mediterranean, and the three values of “migration route”: Western, Central and Eastern Mediterranean.</li>
+            <li>We show only the dead and the missing. Survivors are not shown.</li>
+            <li>We did not add or change any value. The site reads the CSV and does every count in the browser.</li>
+            <li>Level 1: one bubble per incident, sized by “total number of dead and missing”. Level 2: the incidents of one route and year. Level 3: one dot per person in a single incident.</li>
+          </ul>
+        </section>
+
+        <section id="glossary">
+          <h2>Fields we use</h2>
+          <dl>
+            <div><dt>incident date</dt><dd>Date of the incident. The title of level 3.</dd></div>
+            <div><dt>migration route</dt><dd>Western, Central or Eastern Mediterranean.</dd></div>
+            <div><dt>number of dead</dt><dd>Bodies recovered: confirmed dead.</dd></div>
+            <div><dt>minimum estimated number of missing</dt><dd>Assumed to be dead.</dd></div>
+            <div><dt>total number of dead and missing</dt><dd>The sum of the two.</dd></div>
+            <div><dt>number of children, females, males</dt><dd>Recorded only for some incidents.</dd></div>
+            <div><dt>location of incident</dt><dd>Place as written by IOM. The subtitle of level 3.</dd></div>
+            <div><dt>cause of death</dt><dd>As recorded by IOM, for example Drowning.</dd></div>
+            <div><dt>country of origin</dt><dd>Shown as text in level 3, not counted.</dd></div>
+          </dl>
+        </section>
+
+        <section id="data">
+          <h2>Get the data</h2>
+          <p>IOM Missing Migrants Project, downloaded 16 November 2026.</p>
+          <a class="link-dati" href="https://missingmigrants.iom.int/methodology">IOM methodology ↗</a>
+          <a class="link-dati" href="assets/mediterraneo.csv">Our CSV (Mediterranean) ↓</a>
+        </section>
       </div>
+    </div>
 
-      <!-- come si leggono i 3 livelli -->
-
-      <div class="colonne">
-        <div class="colonna">
-          <p class="etichetta">01 Overview</p>
-          <p>Each bubble shows the victims of one route in one year.</p>
-          <p class="riga-legenda">
-            <span class="pallino rosso"></span
-            ><span class="pallino chiaro"></span> 10 people per dot
-          </p>
-          <p class="riga-legenda">
-            <span class="anello bordo-rosso"></span
-            ><span class="anello bordo-chiaro"></span> 100 people per dot
-          </p>
-          <p class="grigio piccolo">Dots are rounded to the nearest ten.</p>
-        </div>
-        <div class="colonna">
-          <p class="etichetta">02 Route and year</p>
-          <p>Each bubble shows the victims of one incident.</p>
-          <p class="riga-legenda">
-            <span class="pallino rosso"></span
-            ><span class="pallino chiaro"></span> 1 person per dot
-          </p>
-          <p class="riga-legenda">
-            <span class="anello bordo-rosso"></span
-            ><span class="anello bordo-chiaro"></span> 10 people per dot
-          </p>
-        </div>
-        <div class="colonna">
-          <p class="etichetta">03 Incident</p>
-          <p>
-            Each dot is one person, confirmed dead or assumed to be dead, and
-            then by age and sex when they are recorded.
-          </p>
-          <p class="riga-legenda">
-            <span class="anello bordo-rosso"></span
-            ><span class="anello bordo-chiaro"></span> 1 person per dot
-          </p>
-        </div>
-      </div>
-    </main>
+    <script src="js/fonti.js"></script>
   </body>
 </html>
