@@ -17,18 +17,22 @@ let testoTitolo = 36;
 let testoPrincipale = 22;
 let testoSecondario = 14; 
 
-//testo giustificato
-let righe = [
-  "We are six second-year Communication Design students at Politecnico di Milano, and we made The",
-  "Unfinished Journey for the course Computer Graphics for Information Design. We chose this topic",
-  "because thousands of migrants have died or gone missing in the Mediterranean, close to where we",
-  "live, and we tend to underestimate how many they are. We wanted to draw attention to the victims.",
-];
-let larghezzaTesto = 696; // tutte le righe vengono larghe così
+//  <br> = a capo --> lo vedo nel css
+let righe =
+  "We are a group of six second-year students of Communication Design at Politecnico di Milano.<br>" +
+  "The Unfinished Journey is our project for the course Computer Graphics for Information Design.<br>" +
+  "Thousands of migrants have died or gone missing in the Mediterranean, close to where we live,<br>" +
+  "and we tend to underestimate how many they are. This is the reason why we chose this topic:<br>" +
+  "our goal is to draw attention to the victims and to the people behind each of these numbers.";
+let larghezzaTesto = 680;
+let presentazione; // paragrafo testo
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   angleMode(DEGREES);
+
+
+  presentazione = createElement("p", righe);
 
   for (let i = 0; i < nomi.length; i++) {
     persone.push(creaPersona(nomi[i], cognomi[i]));
@@ -103,15 +107,13 @@ function disegnaTitolo() {
   textAlign(CENTER);
   textSize(testoTitolo * s);
   text("About us", width / 2, py(128));
-
-  for (let i = 0; i < righe.length; i++) {
-  
-    textSize(testoSecondario * s);
-    let correzione = (larghezzaTesto * s) / textWidth(righe[i]);
-    textSize(testoSecondario * s * correzione);
-    text(righe[i], width / 2, py(128) + (38 + i * 22) * s);
-  }
   pop();
+
+  
+  presentazione.style("width", larghezzaTesto * s + "px");
+  presentazione.style("font-size", testoSecondario * s + "px");
+  presentazione.style("line-height", 22 * s + "px");
+  presentazione.position(width / 2 - (larghezzaTesto / 2) * s, py(128) + 22 * s);
 }
 
 // la bolla con i pallini e di fianco nome e cognome
@@ -122,7 +124,7 @@ function disegnaPersona(persona, i) {
   let colonna = i % 3; 
   let riga = floor(i / 3); 
 
-  // centro della bolla: parto da metà pagina e vado a sinistra di metà gruppo, così il gruppo è centrato
+  // centro della bolla --> parto da metà pagina e vado a sinistra di metà gruppo, così il gruppo è centrato
   let x = width / 2 + (-larghezzaGruppo / 2 + raggioBolla + colonna * distanzaColonne) * s;
   let y = py(445 + riga * 235);
 

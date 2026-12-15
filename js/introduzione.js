@@ -51,7 +51,7 @@ function draw() {
   clear(); 
 
   // 1. Calcola quanto ho scorso la pagina
-  // window.scrollY = quanti pixel ho scorso -->un valore del browser
+  // window.scrollY!!!!!!! = quanti pixel ho scorso -->un valore del browser
 
   scorrimento = window.scrollY / height;
   let pagina = map(scorrimento, 0, 4, 0, 1); 

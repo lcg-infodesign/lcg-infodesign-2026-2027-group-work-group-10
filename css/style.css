@@ -81,6 +81,14 @@ h1 {
 
 .chi-siamo {
   background: linear-gradient(to bottom, #3f71a6, #2b5080);
+  overflow: hidden; /* la pagina non scorre */
+}
+
+/* il canvas sta fermo dietro al menu, come nei livelli */
+.chi-siamo canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
 }
 
 .fonti {
@@ -127,17 +135,15 @@ h1 {
   margin: 0 12px;
 }
 
+/* bottone "Skip" */
 .freccia {
   position: absolute;
-  bottom: 86px;
-  width: 44px;
-  height: 44px;
+  bottom: 40px;
+  right: 2.78vw;
+  padding: 12px 24px;
   border: 1px solid #e9eef5;
-  border-radius: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 18px;
+  border-radius: 30px;
+  font-size: 1.53vw;
 }
 
 .schermata h1 {
@@ -225,11 +231,6 @@ h1 {
 }
 
 
-.introduzione .frase-sola {
-  max-width: 34ch;
-  font-size: 30px;
-}
-
 .introduzione .schermata.coppia {
   flex-direction: row;
   justify-content: space-between;
@@ -246,51 +247,80 @@ h1 {
 }
 
 
+.introduzione .coppia .testo {
+  width: fit-content;
+}
+
+
 .introduzione > p {
-  margin: 0;
+  margin: 0 0 0 -0.3vw; /* allinea il bordo delle cifre al testo sotto */
   font-size: 9vw;
   line-height: 1.1;
   text-shadow: 0 0 30px rgba(6, 14, 26, 0.6), 0 0 30px rgba(6, 14, 26, 0.6);
   z-index: 1; 
 }
 
+
+.introduzione #sezione-titolo {
+  box-sizing: border-box; /* la sezione resta alta quanto la finestra */
+  padding-bottom: 10vh;
+}
+
+
 .titolo-intro {
   margin: 0;
-  font-size: 56px;
+  font-size: 3.9vw;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em; /* largo quanto la frase sotto al numero */
 }
 
 .introduzione .numero-grande {
-  font-size: 150px;
+  font-size: 9vw; /* come i numeri che salgono */
   font-weight: 400;
   line-height: 1.1;
 }
 
 .introduzione .sottotitolo {
-  max-width: 34ch;
-  font-size: 24px;
+  font-size: 1.53vw;
   font-weight: 400;
 }
 
 .introduzione .testo {
+  max-width: none; 
   margin: 0;
-  font-size: 24px;
+  font-size: 1.53vw;
   line-height: 1.45;
 }
 
+
+.introduzione .nota,
+.chi-siamo > p {
+  text-align: justify;
+  text-align-last: justify;
+}
+
+/* testo di About us --> lo crea chiSiamo.js */
+.chi-siamo > p {
+  margin: 0;
+  color: #ffffff;
+  white-space: nowrap; /* le righe finiscono solo dove c'è <br> */
+}
+
 .introduzione #sezione-fine .testo {
-  max-width: 30ch;
   margin-bottom: 40px;
 }
 
 /* nota dell'ultima parte */
 .introduzione .nota {
+  max-width: none;
+  font-size: 1.53vw;
   font-weight: 400;
   color: #e9eef5;
 }
 
 .introduzione .bottone {
+  display: inline-block;
+  font-size: 1.53vw;
   font-weight: 400;
 }
 
@@ -388,12 +418,12 @@ nav {
 }
 
 
-/* lo sfondo resta fermo: scorrendo non diventa più scuro */
+/* lo sfondo resta fermo scorrendo non diventa più scuro */
 .fonti {
   background-attachment: fixed;
 }
 
-/* in Sources and method la pagina scorre: il breadcrumb scorre con lei, così non copre i testi */
+/* in Sources and method la pagina scorre il breadcrumb scorre con lei, così non copre i testi */
 .fonti .breadcrumb {
   position: absolute;
 }
