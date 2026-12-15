@@ -552,7 +552,7 @@ function disegnaPannello() {
     ["Country of origin", oppure(conSpazi(inc.origine), "Not recorded")],
   ];
   for (let r = 0; r < righe.length; r++) {
-    fill(soft);
+    fill(255, 255, 255, 168);
     textSize(testoSecondario * s);
     textAlign(LEFT, BASELINE);
     text(righe[r][0], x, y + 11 * s); // titolo della riga
