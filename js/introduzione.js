@@ -120,7 +120,7 @@ function aggiornaNumeri() { // fa salire i numeri, la richiamo nel draw
     // obiettivi[i] = il numero di cui mi sto occupando in questo giro del for
 
     // metto il numero al suo posto
-    let altezzaNumero = min(150, width * 0.09) * 1.1;
+    let altezzaNumero = width * 0.09 * 1.1;
     scritte[i].position(width * colonne[i], height * (schermate[i] + 0.53) - altezzaNumero);
 
     // quanto sono lontano dalla schermata del numero --> 0 = ci sono, 1 = una schermata di distanza

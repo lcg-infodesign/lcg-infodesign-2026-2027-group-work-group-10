@@ -204,28 +204,27 @@ h1 {
   cursor: pointer;
 }
 
-/* ---------- introduzione (index.html) con le bolle di js/introduzione.js ---------- */
+/*introduzione con le bolle di introduzione.js */
 
 .introduzione {
   font-family: "Sora", sans-serif;
   font-weight: 400;
 }
 
-/* il canvas sta fermo dietro ai testi mentre la pagina scorre */
 .introduzione canvas {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 0;
-  pointer-events: none; /* così non blocca i click su freccia e bottone */
+  pointer-events: none; 
 }
 
-/* i testi stanno sopra al canvas */
+
 .introduzione .schermata {
   z-index: 1;
 }
 
-/* la frase su IOM */
+
 .introduzione .frase-sola {
   max-width: 34ch;
   font-size: 30px;
@@ -235,10 +234,10 @@ h1 {
   flex-direction: row;
   justify-content: space-between;
   align-items: flex-start;
-  align-content: center;
+  align-content: flex-start;
   flex-wrap: wrap;
   text-align: left;
-  padding: 0 6vw;
+  padding: 53vh 6vw 0; 
   box-sizing: border-box;
 }
 
@@ -246,14 +245,13 @@ h1 {
   width: 38vw;
 }
 
-/* nelle finestre strette i numeri si rimpiccioliscono, così non si sovrappongono */
-.introduzione .coppia .numero-grande {
-  font-size: min(150px, 9vw);
-}
 
-/* cifre tutte larghe uguali */
-.introduzione .conta {
-  font-variant-numeric: tabular-nums;
+.introduzione > p {
+  margin: 0;
+  font-size: 9vw;
+  line-height: 1.1;
+  text-shadow: 0 0 30px rgba(6, 14, 26, 0.6), 0 0 30px rgba(6, 14, 26, 0.6);
+  z-index: 1; 
 }
 
 .titolo-intro {
@@ -296,14 +294,14 @@ h1 {
   font-weight: 400;
 }
 
-/* logo (assets/logo.svg) subito sopra al titolo: il titolo fa da nome del logo */
+
 .logo-sito {
   width: 84px;
   height: 84px;
   margin-bottom: 20px;
 }
 
-/* ---------- PAGINE livello-1.html, livello-2.html, livello-3.html (body class "sora") ---------- */
+/* body class "sora" */
 
 body.sora {
   overflow: hidden; /* la pagina non scorre */
@@ -488,7 +486,7 @@ nav {
   background: rgba(255, 255, 255, 0.39);
 }
 
-/* glossario: nome del campo a sinistra, spiegazione a destra */
+/* glossario */
 .fonti dl div {
   display: grid;
   grid-template-columns: 240px 1fr;

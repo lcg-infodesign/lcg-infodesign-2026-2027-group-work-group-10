@@ -21,11 +21,11 @@
   </head>
 
   <body class="introduzione">
-    <!-- i testi scorrono con la pagina; le bolle le disegna js/introduzione.js in un canvas fermo dietro.
-         ogni sezione ha un id: introduzione.js lo usa per capire a che punto dello scroll siamo -->
+    <!-- i testi scorrono con la pagina, bolle le disegna intro.js
+         ogni sezione è alta quanto la finestra -->
 
     <section class="schermata" id="sezione-titolo">
-      <!-- logo: il disegno sta in assets/logo.svg, il titolo sotto fa da nome -->
+      <!-- logo -->
       <img class="logo-sito" src="assets/logo.svg" alt="The Unfinished Journey logo"/>
       <p class="titolo-intro">THE UNFINISHED JOURNEY</p>
       <p class="numero-grande">35,692</p>
@@ -34,7 +34,7 @@
       <a class="freccia" href="#sezione-fine">↓</a>
     </section>
 
-    <!-- una schermata tutta per questa frase -->
+
     <section class="schermata" id="sezione-iom">
       <p class="testo frase-sola">
         IOM started the Missing Migrants Project after the Lampedusa shipwrecks of October 2013,
@@ -42,27 +42,21 @@
       </p>
     </section>
 
-    <!-- due numeri nella stessa schermata
-         quando arrivo a questa schermata, i numeri crescono da soli da 0
-         (lo fa introduzione.js) -->
+    <!-- numeri grandi sopra li crea introduzione.js -->
     <section class="schermata coppia" id="sezione-percentuali">
       <div class="colonna">
-        <p class="numero-grande conta" id="percentuale-mediterraneo">41%</p>
         <p class="testo">of the victims IOM has recorded worldwide died or went missing in the Mediterranean. This site focuses on them.</p>
       </div>
       <div class="colonna">
-        <p class="numero-grande conta" id="percentuale-annegati">92%</p>
         <p class="testo">of them drowned: most of the migrant drownings recorded worldwide happen in the Mediterranean.</p>
       </div>
     </section>
 
     <section class="schermata coppia" id="sezione-vittime">
       <div class="colonna">
-        <p class="numero-grande conta" id="morti-confermati">12,924</p>
         <p class="testo">are confirmed dead, because their bodies were recovered.</p>
       </div>
       <div class="colonna">
-        <p class="numero-grande conta" id="morti-presunti">22,768</p>
         <p class="testo">are assumed to be dead: they were reported on board, but their bodies were never found.</p>
       </div>
     </section>
