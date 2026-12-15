@@ -166,7 +166,7 @@ function larghezzaGriglia() {
 }
 
 // disco dei pallini
-// le posizioni dei pallini sono in "passi" (distanza tra due pallini), poi le moltiplico per il passo in pixel
+// le posizioni dei pallini sono in passi (distanza tra due pallini), poi le moltiplico per il passo in pixel
 
 let punti = null; // posizioni dei pallini
 let raggioPallino = 5 / 13; // raggio di un pallino, in passi
@@ -543,6 +543,29 @@ function disegnaPannello() {
   // prima linea allineata a quella sotto le schede
   y = yPagina(y_schede);
 
+  // informazioni sull'incidente
+  fill(filetto);
+  rect(x, y, larghezza, 1);
+  y += 16 * s;
+  let righe = [
+    ["Cause of death", oppure(inc.causa, "Not recorded")],
+    ["Country of origin", oppure(conSpazi(inc.origine), "Not recorded")],
+  ];
+  for (let r = 0; r < righe.length; r++) {
+    fill(soft);
+    textSize(testoSecondario * s);
+    textAlign(LEFT, BASELINE);
+    text(righe[r][0], x, y + 11 * s); // titolo della riga
+    fill(bianco);
+    textAlign(LEFT, TOP);
+    //quante righe occupa il testo, al massimo 3
+    let righeTesto = min(ceil(textWidth(righe[r][1]) / (larghezza * 0.9)), 3);
+    textLeading(21 * s); //distanza tra una riga e l'altra
+    text(righe[r][1], x, y + 21 * s, larghezza, righeTesto * 21 * s);
+    y += 21 * s + righeTesto * 21 * s + 14 * s;
+  }
+  y += 2 * s;
+
   // legenda
   fill(filetto);
   rect(x, y, larghezza, 1);
@@ -566,29 +589,6 @@ function disegnaPannello() {
   y += lista.length * 27 * s;
   fill(soft);
   text("One dot is one person", x, y + 11 * s);
-  y += 21 * s + 16 * s;
-
-  // informazioni sull'incidente
-  fill(filetto);
-  rect(x, y, larghezza, 1);
-  y += 16 * s;
-  let righe = [
-    ["Cause of death", oppure(inc.causa, "Not recorded")],
-    ["Country of origin", oppure(conSpazi(inc.origine), "Not recorded")],
-  ];
-  for (let r = 0; r < righe.length; r++) {
-    fill(soft);
-    textSize(testoSecondario * s);
-    textAlign(LEFT, BASELINE);
-    text(righe[r][0], x, y + 11 * s); // titolo della riga
-    fill(bianco);
-    textAlign(LEFT, TOP);
-    //quante righe occupa il testo, al massimo 3
-    let righeTesto = min(ceil(textWidth(righe[r][1]) / (larghezza * 0.9)), 3);
-    textLeading(21 * s); //distanza tra una riga e l'altra
-    text(righe[r][1], x, y + 21 * s, larghezza, righeTesto * 21 * s);
-    y += 21 * s + righeTesto * 21 * s + 14 * s;
-  }
 }
 
 // testi
